@@ -276,15 +276,23 @@ main{position:fixed;inset:0;display:block}
 @media (min-width:1201px) and (max-width:1400px){.brand h1{display:none}}
 @media (max-width:1200px){
   :root{--panel-w:0px}
-  .topbar{top:8px;left:8px;right:8px;flex-wrap:wrap;gap:8px;padding:8px;border-radius:16px}
-  .brand{order:1}
-  .brand h1{display:none}
-  .search{order:2;flex:1 1 0;min-width:0}
-  #theme{order:3}
-  .search input{font-size:16px;padding:11px 14px 11px 38px}
-  .controls{order:4;flex:1 1 100%;margin-left:0;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:1px}
-  .controls::-webkit-scrollbar{display:none}
-  .switch{flex:none;padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:12px;white-space:nowrap}
+  /* Handy: nur zwei kleine Symbole ueber der Karte, die Suche klappt erst beim Antippen auf */
+  .topbar{top:8px;left:8px;right:8px;flex-wrap:wrap;gap:8px;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .brand{display:none}
+  .search{order:1;flex:0 0 auto;width:40px;height:40px;min-width:0}
+  .search .ico{left:12px;color:var(--ink2);z-index:2}
+  .search input{width:40px;height:40px;padding:0;border-radius:20px;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:var(--shadow);color:transparent;font-size:16px;cursor:pointer;transition:width .25s var(--ease)}
+  .search input::placeholder{color:transparent}
+  .search:focus-within{flex:1 1 auto;width:auto}
+  .search:focus-within input{width:100%;padding:0 14px 0 38px;color:var(--ink);cursor:text}
+  .search:focus-within input::placeholder{color:var(--ink3)}
+  #theme{order:2;margin-left:auto;width:40px;height:40px;border-radius:50%;background:var(--glass);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:var(--shadow)}
+  .controls{order:3;flex:1 1 100%;margin-left:0;gap:8px;overflow:visible;padding:0}
+  .controls .switch{display:none}
+  .chipbtn{width:40px;height:40px;padding:0;justify-content:center;border-radius:50%;background:var(--glass);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:var(--shadow)}
+  .chipbtn span{display:none}
+  .chipbtn svg{width:17px;height:17px}
+  .metric,.livestat{display:none!important}
   .panel{position:fixed;top:auto;left:0;right:0;bottom:0;width:auto;height:88dvh;max-height:88dvh;border-width:1px 0 0;border-radius:22px 22px 0 0;transform:translateY(calc(100% - var(--sheet-h)));transition:transform .4s var(--ease);will-change:transform;padding-bottom:env(safe-area-inset-bottom)}
   .panel.dragging{transition:none}
   .sheet-handle{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;flex:none;width:100%;padding:10px 12px 8px;border:0;background:transparent;cursor:grab;touch-action:none;color:var(--ink3);font:inherit}
@@ -318,7 +326,7 @@ main{position:fixed;inset:0;display:block}
   .detail h3{font-size:15px}
   .legendbtn{display:flex;position:absolute;right:8px;bottom:calc(min(var(--sheet-h),46dvh) + 60px);width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--glass);color:var(--ink2);align-items:center;justify-content:center;font:600 15px/1 Outfit,system-ui,sans-serif;box-shadow:var(--shadow);z-index:6;padding:0}
   .legend.open{display:block;left:8px;bottom:calc(min(var(--sheet-h),46dvh) + 60px);max-width:calc(100vw - 60px);z-index:7}
-  .controls .opt-trains,.controls .opt-map{display:none}
+  /* Schalter und Kennzahl liegen auf dem Handy im Filter */
   .optm{display:flex}
   .fpanel{left:8px;right:8px;width:auto;top:calc(var(--top-h) + 8px);max-height:calc(100dvh - var(--top-h) - 150px)}
 }
@@ -390,7 +398,7 @@ main{position:fixed;inset:0;display:block}
 .fp-f .mini:hover{border-color:var(--accent);color:var(--accent)}
 .optm{display:none}
 @media (prefers-reduced-motion:reduce){.loader,.panel,.tab.on,.radar i,.radar .sweep,.lbar i,.results.open,.tab.on .dbar .dt i,.tab.on .bench .bar i,.tab.on :is(.bench,.kv,.dbar,.note),.loader.indet .lbar i,.track,.fact,.tripview .dep,.skel .sk,.sheet-hint svg{animation:none!important;transition:none!important}.mapwrap{transform:none;transition:none}}
-@media (max-width:1200px){.fpanel{left:8px;right:8px;width:auto;top:calc(var(--top-h) + 8px);max-height:calc(100dvh - var(--top-h) - 140px);padding:10px 12px 9px}.optm{display:flex}.fp-s{margin:9px 0 5px}.fp-f{margin-top:9px}}
+@media (max-width:1200px){.fpanel{left:8px;right:8px;width:auto;top:calc(var(--top-h) + 8px);max-height:calc(100dvh - var(--top-h) - 60px);padding:10px 12px 9px}.optm{display:flex}.fp-row .switch{padding:5px 8px;font-size:11.5px}.fp-s{margin:9px 0 5px}.fp-f{margin-top:9px}}
 </style>
 </head>
 <body>
@@ -416,7 +424,7 @@ main{position:fixed;inset:0;display:block}
   </div>
   <div class="controls">
     <label class="switch opt opt-trains"><input type="checkbox" id="trains" class="opt-trains" checked><span>Züge zeigen</span></label>
-    <label class="switch"><input type="checkbox" id="live" checked><span>Live-Daten</span></label>
+    <label class="switch opt opt-live"><input type="checkbox" id="live" class="opt-live" checked><span>Live-Daten</span></label>
     <label class="switch opt opt-map"><input type="checkbox" id="basemap" class="opt-map" checked><span>Karte</span></label>
     <button type="button" class="chipbtn" id="filterBtn" aria-label="Filter öffnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg><span>Filter</span><i class="badge" id="filterBadge" hidden></i></button>
   </div>
@@ -439,6 +447,9 @@ main{position:fixed;inset:0;display:block}
     <div class="livestat" id="livestat" style="display:none"></div>
     <div class="fpanel" id="fpanel" hidden>
       <div class="fp-h"><b>Filter</b><span id="fcount" class="dim"></span><button type="button" class="x" id="fclose" aria-label="Filter schließen">×</button></div>
+      <div class="fp-s">Netz einfärben nach</div>
+      <div class="fp-seg" id="fmetric"><button type="button" data-m="peak" class="on">Spitzenstunde</button><button type="button" data-m="day">Züge/Tag</button><button type="button" data-m="fv">Fernverkehr</button></div>
+      <div class="fp-row" style="margin-top:8px"><label class="switch optm"><input type="checkbox" class="opt-live" checked><span>Live-Daten</span></label><label class="switch optm"><input type="checkbox" class="opt-trains" checked><span>Züge zeigen</span></label><label class="switch optm"><input type="checkbox" class="opt-map" checked><span>Karte</span></label></div>
       <div class="fp-s">Gattungen</div>
       <div class="fp-chips" id="fcats"></div>
       <div class="fp-s">Nur anzeigen</div>
@@ -447,8 +458,6 @@ main{position:fixed;inset:0;display:block}
       <div class="fp-seg" id="fmax"><button type="button" data-v="0" class="on">Alle</button><button type="button" data-v="500">500</button><button type="button" data-v="200">200</button><button type="button" data-v="100">100</button></div>
       <div class="fp-s">Darstellung</div>
       <div class="fp-seg" id="fdisp"><button type="button" data-v="auto" class="on">Auto</button><button type="button" data-v="punkte">Punkte</button><button type="button" data-v="symbole">Symbole</button></div>
-      <div class="fp-s">Karte</div>
-      <div class="fp-row"><label class="switch optm"><input type="checkbox" class="opt-trains" checked><span>Züge zeigen</span></label><label class="switch optm"><input type="checkbox" class="opt-map" checked><span>Karte</span></label></div>
       <div class="fp-f"><button type="button" class="mini" id="freset">Zurücksetzen</button></div>
     </div>
     <div class="hint"><span class="m">Ziehen = verschieben · Mausrad = Zoom · Klick = Details</span><span class="t">Finger ziehen = verschieben · zwei Finger = Zoom · Tippen = Details</span></div>
@@ -1415,7 +1424,7 @@ function updateLiveStat(){
   el.innerHTML=h;
 }
 function setLive(on){
-  W.live=!!on; const cb=$("#live"); if(cb) cb.checked=W.live; try{ localStorage.setItem("zuganalyse-live",W.live?"1":"0"); }catch(e){} syncFilterUI();
+  W.live=!!on; document.querySelectorAll(".opt-live").forEach(x=>{ x.checked=W.live; }); try{ localStorage.setItem("zuganalyse-live",W.live?"1":"0"); }catch(e){} syncFilterUI();
   const tb=document.querySelector(".timebar"); if(tb) tb.style.display=W.live?"none":"flex";
   const mw=document.querySelector(".mapwrap"); if(mw) mw.classList.toggle("live",W.live);
   clearTimeout(LV.timer); clearTimeout(LV.vtimer);
@@ -1722,7 +1731,9 @@ function placeThumb(box,sel,thumb){ const b=$(box), t=$(thumb); if(!b||!t) retur
 function syncThumbs(){ placeThumb("#metric","button.on","#metricThumb"); placeThumb("#tabs","button.on","#tabLine"); }
 { const lb=$("#legendBtn"); if(lb) lb.onclick=()=>{ const l=$("#legend"); if(l) l.classList.toggle("open"); }; }
 $("#tabs").querySelectorAll("button").forEach(b=>{ b.onclick=()=>{ $("#tabs").querySelectorAll("button").forEach(x=>x.classList.remove("on")); b.classList.add("on"); document.querySelectorAll(".tab").forEach(t=>t.classList.remove("on")); $("#tab-"+b.dataset.tab).classList.add("on"); if(b.dataset.tab==="verspaetung") loadDelays(); syncThumbs(); }; });
-$("#metric").querySelectorAll("button").forEach(b=>{ b.onclick=()=>{ $("#metric").querySelectorAll("button").forEach(x=>x.classList.remove("on")); b.classList.add("on"); W.metric=b.dataset.m; refreshClasses(); renderLegend(); draw(); syncThumbs(); }; });
+function syncMetricUI(){ document.querySelectorAll("#metric button, #fmetric button").forEach(b=>b.classList.toggle("on", b.dataset.m===W.metric)); }
+$("#metric").querySelectorAll("button").forEach(b=>{ b.onclick=()=>{ W.metric=b.dataset.m; refreshClasses(); renderLegend(); syncMetricUI(); draw(); syncThumbs(); }; });
+document.querySelectorAll("#fmetric button").forEach(b=>{ b.onclick=()=>{ W.metric=b.dataset.m; refreshClasses(); renderLegend(); syncMetricUI(); draw(); syncThumbs(); }; });
 function renderLegend(){
   const c=CLASSES[W.metric]; const labels=[];
   labels.push("< "+c.fmt(c.edges[0]));
@@ -1759,6 +1770,8 @@ function syncFilterUI(){
   const badge=$("#filterBadge"); if(badge){ badge.hidden=n===0; badge.textContent=String(n); }
   document.querySelectorAll(".opt-trains").forEach(x=>{ x.checked=W.showTrains; });
   document.querySelectorAll(".opt-map").forEach(x=>{ x.checked=W.showMap; });
+  document.querySelectorAll(".opt-live").forEach(x=>{ x.checked=W.live; });
+  syncMetricUI();
 }
 function toggleFilter(on){ const p=$("#fpanel"); if(!p) return; FP.open=on==null?!FP.open:!!on; p.hidden=!FP.open; const b=$("#filterBtn"); if(b) b.classList.toggle("on",FP.open); if(FP.open){ syncFilterUI(); updateFilterCount(); } }
 function bindOpt(cls,fn){ document.querySelectorAll("."+cls).forEach(cb=>{ cb.onchange=()=>{ const on=cb.checked; document.querySelectorAll("."+cls).forEach(x=>{ x.checked=on; }); fn(on); }; }); }
@@ -1772,7 +1785,7 @@ function bindOpt(cls,fn){ document.querySelectorAll("."+cls).forEach(cb=>{ cb.on
   bindOpt("opt-trains",on=>{ W.showTrains=on; draw(); });
   bindOpt("opt-map",on=>{ W.showMap=on; draw(); });
 }
-$("#live").onchange=e=>{ setLive(e.target.checked); };
+document.querySelectorAll(".opt-live").forEach(cb=>{ cb.onchange=()=>{ setLive(cb.checked); }; });
 
 // ---------- Live-Takt
 setInterval(()=>{ if(W.liveTrip) renderTripDetail(); },1000);
