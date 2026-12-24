@@ -879,21 +879,23 @@ function draw(){
   const T=viewT(), sc=T[2], TX=T[0], TY=T[1];
   const key=baseKey();
   if(key!==BASE.key){
-    BASE.key=key;
     const dpr=Math.min(window.devicePixelRatio||1,2);
-    if((W.interacting||ANIM.vt) && BASE.lastT && BASE.snapW===cv.width && BASE.snapH===cv.height){
-      // Gleiten: vorhandene Ebene transformieren, scharf nachgezeichnet wird nach der Geste
-      const o=BASE.lastT, r=sc/o[2];
+    const o=BASE.lastT, ratio=o?sc/o[2]:0, nowT=performance.now();
+    const busy=W.interacting||!!ANIM.vt;
+    if(busy && o && BASE.snapW===cv.width && BASE.snapH===cv.height && ratio>0.75 && ratio<1.35){
+      // Gleiten nur beim Verschieben und bei kleinen Zooms: vorhandene Ebene leicht transformieren.
+      // Der Schluessel bleibt absichtlich alt, damit nach der Geste scharf nachgezeichnet wird.
       bctx.setTransform(1,0,0,1,0,0); bctx.clearRect(0,0,bcv.width,bcv.height);
-      bctx.drawImage(BASE.snap,(TX-o[0]*r)*dpr,(TY-o[1]*r)*dpr,bcv.width*r,bcv.height*r);
+      bctx.drawImage(BASE.snap,(TX-o[0]*ratio)*dpr,(TY-o[1]*ratio)*dpr,bcv.width*ratio,bcv.height*ratio);
       BASE.tilesDirty=true;
-    } else {
+    } else if(!busy || nowT-(BASE.sharpAt||0)>90){
+      // Scharf zeichnen: immer nach der Geste, waehrend einer Geste bei grossen Zoomschritten (gedrosselt)
       drawStatic(T,w,h);
       if(!BASE.snap){ BASE.snap=document.createElement("canvas"); BASE.sctx=BASE.snap.getContext("2d"); }
       if(BASE.snap.width!==bcv.width||BASE.snap.height!==bcv.height){ BASE.snap.width=bcv.width; BASE.snap.height=bcv.height; }
       BASE.sctx.clearRect(0,0,BASE.snap.width,BASE.snap.height); BASE.sctx.drawImage(bcv,0,0);
-      BASE.lastT=T; BASE.snapW=cv.width; BASE.snapH=cv.height; BASE.tilesDirty=true;
-    }
+      BASE.lastT=T; BASE.snapW=cv.width; BASE.snapH=cv.height; BASE.sharpAt=nowT; BASE.key=key; BASE.tilesDirty=true;
+    } else { BASE.tilesDirty=true; }
   }
   if(BASE.tilesDirty){ BASE.tilesDirty=false; if(W.showMap) drawTiles(w,h,!!ANIM.vt); else tctx.clearRect(0,0,w,h); }
   ctx.clearRect(0,0,w,h);
