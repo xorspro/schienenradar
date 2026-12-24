@@ -313,6 +313,9 @@ main{position:fixed;inset:0;display:block}
   .detail h3{font-size:15px}
   .legendbtn{display:flex;position:absolute;right:8px;bottom:calc(var(--sheet-h) + 60px);width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--glass);color:var(--ink2);align-items:center;justify-content:center;font:600 15px/1 Outfit,system-ui,sans-serif;box-shadow:var(--shadow);z-index:6;padding:0}
   .legend.open{display:block;left:8px;bottom:calc(var(--sheet-h) + 60px);max-width:calc(100vw - 60px);z-index:7}
+  .controls .opt-trains,.controls .opt-map{display:none}
+  .optm{display:flex}
+  .fpanel{left:8px;right:8px;width:auto;top:calc(var(--top-h) + 8px);max-height:calc(100dvh - var(--top-h) - 150px)}
 }
 /* ---------- Abfahrtstafel nach Gleis, Fahrtinfos, Ladeplatzhalter */
 .board{margin:10px 0 4px}
@@ -350,7 +353,39 @@ main{position:fixed;inset:0;display:block}
 .panel.has-detail .tabs,.panel.has-detail .tab{display:none}
 .panel.has-detail .detail{flex:1;max-height:none;border-top:0}
 @media (max-width:1200px){.trow{padding:10px 12px}.facts{gap:5px}}
+/* ---------- Filter: Gattungen, Echtzeit, Verspaetung, Anzahl, Darstellung */
+.chipbtn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink2);font:inherit;font-size:13px;cursor:pointer;position:relative;flex:none;transition:border-color .15s,color .15s,transform .12s var(--ease)}
+.chipbtn:hover,.chipbtn.on{border-color:var(--accent);color:var(--accent)}
+.chipbtn:active{transform:scale(.96)}
+.chipbtn svg{width:15px;height:15px}
+.chipbtn .badge{position:absolute;top:-5px;right:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--accent);color:#fff;font:600 10px/17px Outfit,system-ui,sans-serif;text-align:center;font-style:normal}
+.chipbtn .badge[hidden]{display:none}
+.fpanel{position:absolute;left:12px;top:calc(var(--top-h) + 56px);width:min(330px,calc(100vw - 24px));max-height:calc(100dvh - var(--top-h) - 80px);overflow-y:auto;z-index:45;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:12px 14px 10px;animation:drop .22s var(--ease) both}
+.fpanel[hidden]{display:none}
+.fp-h{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.fp-h b{font-size:14px}
+.fp-h .dim{font-size:11.5px;color:var(--ink3)}
+.fp-h .x{margin-left:auto;border:0;background:transparent;color:var(--ink3);font-size:20px;line-height:1;cursor:pointer;padding:2px 6px}
+.fp-s{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink3);margin:12px 0 6px}
+.fp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.fchip{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink3);font:inherit;font-size:12px;cursor:pointer;transition:background .15s,color .15s,border-color .15s,transform .12s var(--ease)}
+.fchip .dot{width:9px;height:9px;border-radius:50%;background:var(--cc,#71717a);border:1px solid rgba(0,0,0,.15)}
+.fchip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+.fchip:active{transform:scale(.95)}
+.fchip.ice{--cc:var(--cat-ice)}.fchip.ic{--cc:var(--cat-ic)}.fchip.en{--cc:var(--cat-en)}.fchip.tgv{--cc:var(--cat-tgv)}.fchip.fex{--cc:var(--cat-fex)}.fchip.re{--cc:var(--cat-re)}.fchip.rb{--cc:var(--cat-rb)}.fchip.s{--cc:var(--cat-s)}.fchip.zug{--cc:var(--cat-zug)}
+.fp-row{display:flex;flex-wrap:wrap;gap:8px}
+.fp-row .switch{padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:12px}
+.fp-row .switch input:disabled{opacity:.45}
+.fp-seg{display:flex;border:1px solid var(--line);border-radius:11px;overflow:hidden}
+.fp-seg button{flex:1;border:0;background:transparent;font:inherit;font-size:12px;color:var(--ink2);padding:7px 4px;cursor:pointer;transition:background .15s,color .15s}
+.fp-seg button+button{border-left:1px solid var(--line)}
+.fp-seg button.on{background:var(--ink);color:var(--card)}
+.fp-f{display:flex;justify-content:flex-end;margin-top:12px}
+.fp-f .mini{border:1px solid var(--line);background:var(--card);color:var(--ink2);font:inherit;font-size:11px;border-radius:999px;padding:4px 10px;cursor:pointer}
+.fp-f .mini:hover{border-color:var(--accent);color:var(--accent)}
+.optm{display:none}
 @media (prefers-reduced-motion:reduce){.loader,.panel,.tab.on,.radar i,.radar .sweep,.lbar i,.results.open,.tab.on .dbar .dt i,.tab.on .bench .bar i,.tab.on :is(.bench,.kv,.dbar,.note),.loader.indet .lbar i,.track,.fact,.tripview .dep,.skel .sk{animation:none!important;transition:none!important}.mapwrap{transform:none;transition:none}}
+@media (max-width:1200px){.fpanel{left:8px;right:8px;width:auto;top:calc(var(--top-h) + 8px);max-height:calc(100dvh - var(--top-h) - 140px);padding:10px 12px 9px}.optm{display:flex}.fp-s{margin:9px 0 5px}.fp-f{margin-top:9px}}
 </style>
 </head>
 <body>
@@ -375,9 +410,10 @@ main{position:fixed;inset:0;display:block}
     <div class="results" id="results"></div>
   </div>
   <div class="controls">
-    <label class="switch"><input type="checkbox" id="trains" checked><span>Züge zeigen</span></label>
+    <label class="switch opt opt-trains"><input type="checkbox" id="trains" class="opt-trains" checked><span>Züge zeigen</span></label>
     <label class="switch"><input type="checkbox" id="live"><span>Live-Daten</span></label>
-    <label class="switch"><input type="checkbox" id="basemap" checked><span>Karte</span></label>
+    <label class="switch opt opt-map"><input type="checkbox" id="basemap" class="opt-map" checked><span>Karte</span></label>
+    <button type="button" class="chipbtn" id="filterBtn" aria-label="Filter öffnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg><span>Filter</span><i class="badge" id="filterBadge" hidden></i></button>
   </div>
   <button class="iconbtn" id="theme" title="Hell/Dunkel umschalten" aria-label="Hell/Dunkel umschalten">
       <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -396,6 +432,20 @@ main{position:fixed;inset:0;display:block}
       <button data-m="fv">Fernverkehrsanteil</button>
     </div>
     <div class="livestat" id="livestat" style="display:none"></div>
+    <div class="fpanel" id="fpanel" hidden>
+      <div class="fp-h"><b>Filter</b><span id="fcount" class="dim"></span><button type="button" class="x" id="fclose" aria-label="Filter schließen">×</button></div>
+      <div class="fp-s">Gattungen</div>
+      <div class="fp-chips" id="fcats"></div>
+      <div class="fp-s">Nur anzeigen</div>
+      <div class="fp-row"><label class="switch"><input type="checkbox" id="fRT"><span>Mit Echtzeit</span></label><label class="switch"><input type="checkbox" id="fLate"><span>Verspätet ab 5 min</span></label></div>
+      <div class="fp-s">Anzahl im Ausschnitt</div>
+      <div class="fp-seg" id="fmax"><button type="button" data-v="0" class="on">Alle</button><button type="button" data-v="500">500</button><button type="button" data-v="200">200</button><button type="button" data-v="100">100</button></div>
+      <div class="fp-s">Darstellung</div>
+      <div class="fp-seg" id="fdisp"><button type="button" data-v="auto" class="on">Auto</button><button type="button" data-v="punkte">Punkte</button><button type="button" data-v="symbole">Symbole</button></div>
+      <div class="fp-s">Karte</div>
+      <div class="fp-row"><label class="switch optm"><input type="checkbox" class="opt-trains" checked><span>Züge zeigen</span></label><label class="switch optm"><input type="checkbox" class="opt-map" checked><span>Karte</span></label></div>
+      <div class="fp-f"><button type="button" class="mini" id="freset">Zurücksetzen</button></div>
+    </div>
     <div class="hint"><span class="m">Ziehen = verschieben · Mausrad = Zoom · Klick = Details</span><span class="t">Finger ziehen = verschieben · zwei Finger = Zoom · Tippen = Details</span></div>
     <div class="followpill" id="followpill"></div>
     <div class="attr">Karte: © OpenStreetMap-Mitwirkende (Kacheln: OpenStreetMap France / openstreetmap.de)</div>
@@ -501,6 +551,16 @@ const CATDEF=[
   {key:"ZUG",cls:"zug",re:/.*/}
 ];
 const FVCATS=new Set(["ICE","IC","EN","TGV","FEX"]);
+// ---------- Filter: Gattungen, Echtzeit, Verspaetung, Hoechstzahl, Darstellung
+const CATKEYS=CATDEF.map(d=>d.key);
+const FILT={cats:new Set(CATKEYS),rtOnly:false,lateOnly:false,max:0,disp:"auto"};
+try{ const s=JSON.parse(localStorage.getItem("zuganalyse-filter")||"null"); if(s){ if(Array.isArray(s.cats)) FILT.cats=new Set(s.cats.filter(c=>CATKEYS.indexOf(c)>=0)); FILT.rtOnly=!!s.rtOnly; FILT.lateOnly=!!s.lateOnly; FILT.max=[0,100,200,500].indexOf(s.max)>=0?s.max:0; FILT.disp=["auto","punkte","symbole"].indexOf(s.disp)>=0?s.disp:"auto"; } }catch(e){}
+if(!FILT.cats.size) FILT.cats=new Set(CATKEYS);
+function saveFilt(){ try{ localStorage.setItem("zuganalyse-filter",JSON.stringify({cats:[...FILT.cats],rtOnly:FILT.rtOnly,lateOnly:FILT.lateOnly,max:FILT.max,disp:FILT.disp})); }catch(e){} }
+function filtActive(){ return FILT.cats.size<CATKEYS.length||FILT.rtOnly||FILT.lateOnly||FILT.max>0||FILT.disp!=="auto"; }
+function passF(ck,rt,dl){ if(!FILT.cats.has(ck)) return false; if(W.live){ if(FILT.rtOnly&&!rt) return false; if(FILT.lateOnly&&!(dl>=5)) return false; } return true; }
+function limitList(list,prio){ if(!FILT.max||list.length<=FILT.max) return list; return list.map((v,i)=>[v,i]).sort((a,b)=>(prio(b[0])?1:0)-(prio(a[0])?1:0)||a[1]-b[1]).slice(0,FILT.max).map(e=>e[0]); }
+const CNT={t:0}; const FP={open:false};
 function catOf(name){
   const n=String(name==null?"":name).trim();
   for(const d of CATDEF) if(d.re.test(n)) return d;
@@ -791,6 +851,11 @@ function drawTrail(o,x,y,sc,TX,TY,zf,now){
   }
   ctx.globalAlpha=1;
 }
+function drawDot(x,y,ck,alpha,rt){
+  const c=(CATCOL[W.theme]&&CATCOL[W.theme][ck])||["#71717a","#ffffff"];
+  ctx.globalAlpha=alpha; ctx.beginPath(); ctx.arc(x,y,rt?2.7:2.3,0,6.2832); ctx.fillStyle=c[0]; ctx.fill();
+  ctx.lineWidth=1; ctx.strokeStyle=rt?"#16a34a":PAL[W.theme].ring; ctx.stroke(); ctx.globalAlpha=1;
+}
 function draw(){
   const w=cv.clientWidth, h=cv.clientHeight;
   const T=viewT(), sc=T[2], TX=T[0], TY=T[1];
@@ -815,16 +880,26 @@ function draw(){
   if(BASE.tilesDirty){ BASE.tilesDirty=false; if(W.showMap) drawTiles(w,h,!!ANIM.vt); else tctx.clearRect(0,0,w,h); }
   ctx.clearRect(0,0,w,h);
   const placed=BASE.placed.slice();
-  // Zuege (Sollfahrplan) mit Kategorie-Icon
+  // Zuege (Sollfahrplan): filtern, begrenzen, bei vielen Zuegen als kleine Punkte
+  let visN=0, totN=0, visRT=0;
   if(W.showTrains && !(W.live && LV.items && LV.items.length)){
     const small=w<700;
     const zf=Math.max(small?0.6:1,Math.min(2.2,sc/500));
     const lblAll=sc>800, lblFV=sc>260;
+    const vis=[];
     for(const a of active){
       const x=a.x*sc+TX, y=a.y*sc+TY; if(x<-5||x>w+5||y<-5||y>h+5) continue;
-      const L=lines[a.tr.li];
-      const alpha=(W.sel && W.sel.line!==undefined && W.sel.line!==a.tr.li)?0.25:0.92;
-      drawTrain(x,y,L.ck,L.cl,zf,alpha,placed,alpha>0.5&&(lblAll||(lblFV&&FVCATS.has(L.ck))),FVCATS.has(L.ck)?1:(w<700&&sc<200?0.62:0.85));
+      const L=lines[a.tr.li]; totN++;
+      if(!passF(L.ck,false,0)) continue;
+      vis.push({a,x,y,L});
+    }
+    const shown=limitList(vis,v=>FVCATS.has(v.L.ck));
+    const compact=FILT.disp==="punkte"||(FILT.disp==="auto"&&shown.length>160);
+    visN=shown.length;
+    for(const v of shown){
+      const alpha=(W.sel && W.sel.line!==undefined && W.sel.line!==v.a.tr.li)?0.25:0.92;
+      if(compact) drawDot(v.x,v.y,v.L.ck,alpha,false);
+      else drawTrain(v.x,v.y,v.L.ck,v.L.cl,zf,alpha,placed,alpha>0.5&&(lblAll||(lblFV&&FVCATS.has(v.L.ck))),FVCATS.has(v.L.ck)?1:(w<700&&sc<200?0.62:0.85));
     }
   }
   // Live-Zuege (Transitous) mit Kategorie-Icon
@@ -834,12 +909,25 @@ function draw(){
     const small=w<700;
     const zf=Math.max(small?0.55:1,Math.min(2.2,sc/600));
     const lblAll=sc>900, lblFV=sc>220;
+    const vis=[];
     for(const o of LV.items){
-      const p=liveItemPos(o,now); const x=p[0]*sc+TX, y=p[1]*sc+TY; o.sx=x; o.sy=y;
+      const p=liveItemPos(o,now); const x=p[0]*sc+TX, y=p[1]*sc+TY; o.sx=x; o.sy=y; o.vis=false;
       if(x<-10||x>w+10||y<-10||y>h+10) continue;
+      totN++;
+      if(!passF(o.it.ck,o.it.rt,o.it.delay||0)) continue;
+      vis.push({o,x,y});
+    }
+    const shown=limitList(vis,v=>FVCATS.has(v.o.it.ck));
+    const compact=FILT.disp==="punkte"||(FILT.disp==="auto"&&shown.length>160);
+    visN=shown.length;
+    for(const v of shown){
+      const o=v.o, x=v.x, y=v.y; o.vis=true; if(o.it.rt) visRT++;
       const isFV=FVCATS.has(o.it.ck);
-      if(o.kind==="fahrt") drawTrail(o,x,y,sc,TX,TY,zf,now);
-      drawTrain(x,y,o.it.ck,o.it.cl,zf,0.95*fin,placed,lblAll||(lblFV&&isFV),isFV?1.1:0.95,o.it.rt?1:0);
+      if(compact) drawDot(x,y,o.it.ck,0.95*fin,o.it.rt);
+      else {
+        if(o.kind==="fahrt") drawTrail(o,x,y,sc,TX,TY,zf,now);
+        drawTrain(x,y,o.it.ck,o.it.cl,zf,0.95*fin,placed,lblAll||(lblFV&&isFV),isFV?1.1:0.95,o.it.rt?1:0);
+      }
       if(W.hoverLive===o){ ctx.beginPath(); ctx.arc(x,y,11,0,6.2832); ctx.strokeStyle=PAL[W.theme].ink; ctx.lineWidth=1.5; ctx.stroke(); }
     }
   }
@@ -858,6 +946,9 @@ function draw(){
     if(e>=0&&e<1300){ const p=toScreen(W.ping.x,W.ping.y), q=(e/1300*1.6)%1;
       for(let k=0;k<2;k++){ const uu=(q+k*0.5)%1; ctx.beginPath(); ctx.arc(p[0],p[1],10+uu*44,0,6.2832); ctx.strokeStyle="rgba(244,63,94,"+(0.6*(1-uu)).toFixed(3)+")"; ctx.lineWidth=2.5; ctx.stroke(); } }
   }
+  // Zaehler fuer Ausschnitt und Filter (gedrosselt)
+  W.totN=totN; W.visN=visN; W.visRT=visRT;
+  if(!CNT.t) CNT.t=setTimeout(()=>{ CNT.t=0; if(W.live) updateLiveStat(); else updateTCount(); if(FP.open) updateFilterCount(); },250);
 }
 
 // ---------- Interaktion (Maus, Touch, Stift): Ziehen, Pinch-Zoom, Tippen, Doppeltipp
@@ -891,7 +982,7 @@ function hoverAt0(x,y){
   const T=viewT(), sc=T[2];
   if(W.live && LV.items){
     let bo=null,bd=1e9;
-    for(const o of LV.items){ if(o.sx===undefined) continue; const d=Math.hypot(o.sx-x,o.sy-y); if(d<11&&d<bd){bd=d;bo=o;} }
+    for(const o of LV.items){ if(o.sx===undefined||!o.vis) continue; const d=Math.hypot(o.sx-x,o.sy-y); if(d<11&&d<bd){bd=d;bo=o;} }
     if(bo){
       W.hoverLive=bo; W.hover=null;
       const tip=$("#tooltip"), it=bo.it;
@@ -1277,7 +1368,8 @@ function buildLiveItems(segs,prec){
     if(!(dep>0&&arr>0&&arr>dep)) continue;
     const tr=(s.trips&&s.trips[0])||{};
     const pts=s.polyline?worldPts(s.polyline,prec):[[projX(s.from.lon),projY(s.from.lat)],[projX(s.to.lon),projY(s.to.lat)]];
-    const it={tripId:tr.tripId||"",name:tr.displayName||s.mode,mode:s.mode,dep:dep,arr:arr,pts:pts,cum:cumLen(pts),from:s.from,to:s.to,rt:!!s.realTime,ck:catOf(tr.displayName||s.mode).key,cl:catLabel(tr.displayName||s.mode)};
+    const sd=Date.parse(s.scheduledDeparture||s.departure||"");
+    const it={tripId:tr.tripId||"",name:tr.displayName||s.mode,mode:s.mode,dep:dep,arr:arr,delay:(dep>0&&sd>0)?Math.round((dep-sd)/60000):0,pts:pts,cum:cumLen(pts),from:s.from,to:s.to,rt:!!s.realTime,ck:catOf(tr.displayName||s.mode).key,cl:catLabel(tr.displayName||s.mode)};
     if(now>=dep&&now<=arr){ const c=moving.get(it.tripId); if(!c||it.dep>c.dep) moving.set(it.tripId,it); }
     else if(dep>now){ const c=dwell.get(it.tripId); if(!c||it.dep<c.dep) dwell.set(it.tripId,it); }
   }
@@ -1307,12 +1399,12 @@ function updateLiveStat(){
   let h="<span class='dot'></span>";
   if(LV.err) h+="<b>Live-Daten nicht verfügbar</b> ("+esc(LV.err)+") – es gilt der Sollfahrplan des Referenztags.";
   else if(!LV.items) h+="Live-Daten werden geladen …";
-  else { const nrt=LV.items.filter(o=>o.it.rt).length; h+="<b>"+LV.items.length.toLocaleString("de-DE")+" Züge</b> im Ausschnitt · Stand "+fmtClock(LV.stamp)+" Uhr<br>"+rtBadge(true)+" "+nrt+" mit Echtzeit · "+rtBadge(false)+" "+(LV.items.length-nrt)+" nur Fahrplan"; }
+  else { const n=W.totN||0, s=W.visN==null?n:W.visN, nrt=W.visRT||0; h+="<b>"+(s<n? s.toLocaleString("de-DE")+" von "+n.toLocaleString("de-DE"):n.toLocaleString("de-DE"))+" Züge</b> im Ausschnitt"+(s<n?" <span class='dim'>(gefiltert)</span>":"")+" · Stand "+fmtClock(LV.stamp)+" Uhr<br>"+rtBadge(true)+" "+nrt+" mit Echtzeit · "+rtBadge(false)+" "+(s-nrt)+" nur Fahrplan"; }
   h+="<br><span class='dim'>Quelle: Transitous (MOTIS). Positionen nach Fahrplan, Echtzeit nur soweit verfügbar.</span>";
   el.innerHTML=h;
 }
 function setLive(on){
-  W.live=!!on; const cb=$("#live"); if(cb) cb.checked=W.live;
+  W.live=!!on; const cb=$("#live"); if(cb) cb.checked=W.live; syncFilterUI();
   const tb=document.querySelector(".timebar"); if(tb) tb.style.display=W.live?"none":"flex";
   const mw=document.querySelector(".mapwrap"); if(mw) mw.classList.toggle("live",W.live);
   clearTimeout(LV.timer); clearTimeout(LV.vtimer);
@@ -1567,7 +1659,7 @@ function search(){
 }
 q.addEventListener("input",search);
 q.addEventListener("focus",search);
-document.addEventListener("click",e=>{ if(!e.target.closest(".search")) res.classList.remove("open"); });
+document.addEventListener("click",e=>{ if(!e.target.closest(".search")) res.classList.remove("open"); const path=e.composedPath?e.composedPath():[]; if(FP.open&&!path.some(n=>n&&n.id==="fpanel")&&!path.some(n=>n&&n.id==="filterBtn")) toggleFilter(false); });
 
 // ---------- Seitenleiste
 function renderEngpass(){
@@ -1632,12 +1724,43 @@ function renderLegend(){
 
 // ---------- Zeit
 const timeEl=$("#time"), clock=$("#clock");
-function setTime(t,nodraw){ W.t=Math.max(0,Math.min(86399,t)); timeEl.value=W.t; clock.textContent=hhmm(W.t); updateActive(); $("#tcount").textContent=active.length.toLocaleString("de-DE")+" Züge unterwegs"; if(!nodraw) draw(); }
+function updateTCount(){ const el=$("#tcount"); if(!el) return; const n=active.length; const f=filtActive()? active.filter(a=>passF(lines[a.tr.li].ck,false,0)).length : n; el.textContent=(f<n? f.toLocaleString("de-DE")+" von "+n.toLocaleString("de-DE"):n.toLocaleString("de-DE"))+" Züge unterwegs"; }
+function setTime(t,nodraw){ W.t=Math.max(0,Math.min(86399,t)); timeEl.value=W.t; clock.textContent=hhmm(W.t); updateActive(); updateTCount(); if(!nodraw) draw(); }
 timeEl.addEventListener("input",()=>setTime(+timeEl.value));
 $("#play").onclick=()=>{ W.playing=!W.playing; $("#play").textContent=W.playing?"❚❚":"▶"; };
 $("#now").onclick=()=>{ const d=new Date(); setTime(d.getHours()*3600+d.getMinutes()*60); };
-$("#trains").onchange=e=>{ W.showTrains=e.target.checked; draw(); };
-$("#basemap").onchange=e=>{ W.showMap=e.target.checked; draw(); };
+// ---------- Filterpanel
+function renderFCats(){
+  const box=$("#fcats"); if(!box) return;
+  if(!box.firstChild){
+    box.innerHTML=CATDEF.map(d=>"<button type='button' class='fchip "+d.cls+"' data-k='"+d.key+"'><span class='dot'></span>"+(d.key==="ZUG"?"Sonstige":d.key)+"</button>").join("")+"<button type='button' class='fchip' data-k='__all'>Alle</button>";
+    box.querySelectorAll(".fchip").forEach(b=>{ b.onclick=()=>{ const k=b.getAttribute("data-k"); if(k==="__all") FILT.cats=new Set(CATKEYS); else if(FILT.cats.has(k)){ if(FILT.cats.size>1) FILT.cats.delete(k); } else FILT.cats.add(k); saveFilt(); syncFilterUI(); draw(); }; });
+  }
+  box.querySelectorAll(".fchip").forEach(b=>{ const k=b.getAttribute("data-k"); if(k!=="__all") b.classList.toggle("on",FILT.cats.has(k)); });
+}
+function updateFilterCount(){ const el=$("#fcount"); if(!el) return; const n=W.totN||0, s=W.visN==null?n:W.visN; el.textContent=(s<n? s.toLocaleString("de-DE")+" von "+n.toLocaleString("de-DE"):n.toLocaleString("de-DE"))+" Züge im Ausschnitt"; }
+function syncFilterUI(){
+  renderFCats();
+  const rt=$("#fRT"), late=$("#fLate"); if(rt){ rt.checked=FILT.rtOnly; rt.disabled=!W.live; } if(late){ late.checked=FILT.lateOnly; late.disabled=!W.live; }
+  document.querySelectorAll("#fmax button").forEach(b=>b.classList.toggle("on", +b.dataset.v===FILT.max));
+  document.querySelectorAll("#fdisp button").forEach(b=>b.classList.toggle("on", b.dataset.v===FILT.disp));
+  const n=[FILT.cats.size<CATKEYS.length,FILT.rtOnly,FILT.lateOnly,FILT.max>0,FILT.disp!=="auto"].filter(Boolean).length;
+  const badge=$("#filterBadge"); if(badge){ badge.hidden=n===0; badge.textContent=String(n); }
+  document.querySelectorAll(".opt-trains").forEach(x=>{ x.checked=W.showTrains; });
+  document.querySelectorAll(".opt-map").forEach(x=>{ x.checked=W.showMap; });
+}
+function toggleFilter(on){ const p=$("#fpanel"); if(!p) return; FP.open=on==null?!FP.open:!!on; p.hidden=!FP.open; const b=$("#filterBtn"); if(b) b.classList.toggle("on",FP.open); if(FP.open){ syncFilterUI(); updateFilterCount(); } }
+function bindOpt(cls,fn){ document.querySelectorAll("."+cls).forEach(cb=>{ cb.onchange=()=>{ const on=cb.checked; document.querySelectorAll("."+cls).forEach(x=>{ x.checked=on; }); fn(on); }; }); }
+{ const fb=$("#filterBtn"); if(fb) fb.onclick=()=>toggleFilter();
+  const fc=$("#fclose"); if(fc) fc.onclick=()=>toggleFilter(false);
+  const rt=$("#fRT"); if(rt) rt.onchange=e=>{ FILT.rtOnly=e.target.checked; saveFilt(); syncFilterUI(); draw(); };
+  const late=$("#fLate"); if(late) late.onchange=e=>{ FILT.lateOnly=e.target.checked; saveFilt(); syncFilterUI(); draw(); };
+  document.querySelectorAll("#fmax button").forEach(b=>{ b.onclick=()=>{ FILT.max=+b.dataset.v; saveFilt(); syncFilterUI(); draw(); }; });
+  document.querySelectorAll("#fdisp button").forEach(b=>{ b.onclick=()=>{ FILT.disp=b.dataset.v; saveFilt(); syncFilterUI(); draw(); }; });
+  const rs=$("#freset"); if(rs) rs.onclick=()=>{ FILT.cats=new Set(CATKEYS); FILT.rtOnly=false; FILT.lateOnly=false; FILT.max=0; FILT.disp="auto"; saveFilt(); syncFilterUI(); draw(); };
+  bindOpt("opt-trains",on=>{ W.showTrains=on; draw(); });
+  bindOpt("opt-map",on=>{ W.showMap=on; draw(); });
+}
 $("#live").onchange=e=>{ setLive(e.target.checked); };
 
 // ---------- Live-Takt
@@ -1675,7 +1798,7 @@ initTheme();
 { const mw=$(".mapwrap"); if(mw) mw.classList.add("ready"); }
 resize(); window.addEventListener("resize",()=>{resize(); draw(); syncThumbs();});
 renderLegend(); renderEngpass(); renderKnoten(); renderVerlauf(); renderWarum();
-syncThumbs(); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(syncThumbs);
+syncThumbs(); syncFilterUI(); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(syncThumbs);
 setTime(27000);
 requestAnimationFrame(animFrame);
 } // Ende boot
