@@ -361,6 +361,9 @@ main{position:fixed;inset:0;display:block}
 .fact .k{font-size:10px;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em}
 .fact .v{font-size:13.5px;font-weight:600;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tripview .dep{animation:rise .4s var(--ease) both}
+.backbtn{display:inline-flex;align-items:center;gap:6px;margin:0 0 8px;padding:6px 12px 6px 9px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink2);font:inherit;font-size:12.5px;cursor:pointer;transition:border-color .15s,color .15s,transform .12s var(--ease)}
+.backbtn:hover{border-color:var(--accent);color:var(--accent)}
+.backbtn:active{transform:scale(.97)}
 .panel.has-detail .tabs,.panel.has-detail .tab{display:none}
 .panel.has-detail .detail{flex:1;max-height:none;border-top:0}
 @media (max-width:1200px){.trow{padding:10px 12px}.facts{gap:5px}}
@@ -1254,6 +1257,7 @@ async function showTrip(tripId,name,sig,meta){
     legsInfo.push({pts:pts,cum:cumLen(pts),seq:seq,start:Date.parse(l.startTime),end:Date.parse(l.endTime),rt:!!l.realTime,mode:l.mode,name:l.displayName||name,headsign:l.headsign||""});
   }
   W.liveTrip={tripId:tripId,name:name,legs:legsInfo,stops:stops,anyRT:anyRT,cancelled:cancelled,key:"",meta:meta||null};
+  W.lastStation=(meta&&meta.station)||null;
   W.sel={pts:route,live:true};
   W.follow=true; { const c=tripCenter(); if(c) flyTo(c[0],c[1],900,900); } updateFollowUI();
   showDetail("<div class='tripview'><p class='sub'>Verlauf wird aufbereitet …</p></div>");
@@ -1287,15 +1291,16 @@ function renderTripDetail(force){
   const dlBadge=curDl>0? " <span class='pill delay'>+"+curDl+" min</span>":"";
   const cap=T.anyRT? "<div style='font-size:11.5px;color:var(--ink3);margin:0 0 4px'>Sollzeit, dahinter die Verspätung in Rot</div>":"";
   const keep=dv.scrollTop, M=T.meta||{}, facts=[];
+  const backHTML=W.lastStation? "<button type='button' class='backbtn' data-act='back'>← "+esc(W.lastStation.n)+"</button>" : "";
   if(M.to) facts.push(["Ziel",esc(M.to)]);
   if(M.num) facts.push(["Zugnummer",esc(M.num)]);
   facts.push(["Verspätung", curDl>0? "+"+curDl+" min" : (T.anyRT? "pünktlich" : "keine Echtzeit")]);
   if(M.agency) facts.push(["Betreiber",esc(M.agency)]);
   const factsHTML="<div class='facts'>"+facts.map(f=>"<div class='fact'><div class='k'>"+f[0]+"</div><div class='v'>"+f[1]+"</div></div>").join("")+"</div>";
   const halteHTML="<div class='board-h' style='margin-top:10px'><b>Halte</b><span>"+T.stops.length+"</span></div>";
-  showDetail("<div class='tripview'><h3>"+chipHTML(T.name)+" "+esc(T.name)+"</h3><p class='sub'>"+esc(first.n)+" → "+esc(last.n)+" · "+(MODE_NAME[T.legs[0].mode]||"Zug")+" · "+rtBadge(T.anyRT)+" "+(T.anyRT?"Position in Echtzeit":"Position nach Fahrplan")+"</p>"+
+  showDetail("<div class='tripview'>"+backHTML+"<h3>"+chipHTML(T.name)+" "+esc(T.name)+"</h3><p class='sub'>"+esc(first.n)+" → "+esc(last.n)+" · "+(MODE_NAME[T.legs[0].mode]||"Zug")+" · "+rtBadge(T.anyRT)+" "+(T.anyRT?"Position in Echtzeit":"Position nach Fahrplan")+"</p>"+
     "<div style='font-size:12.5px;padding:2px 0 6px'><b>"+status+"</b>"+dlBadge+"</div>"+factsHTML+
-    "<div class='actrow'><button data-act='follow' class='"+(W.follow?"on":"")+"'>"+(W.follow?"Folgen aktiv":"Folgen")+"</button><button data-act='route'>Ganze Strecke</button>"+(W.lastStation?"<button data-act='back'>← Bahnhof</button>":"")+"</div>"+halteHTML+cap+rows+
+    "<div class='actrow'><button data-act='follow' class='"+(W.follow?"on":"")+"'>"+(W.follow?"Folgen aktiv":"Folgen")+"</button><button data-act='route'>Ganze Strecke</button></div>"+halteHTML+cap+rows+
     "<p class='note'>Quelle: Transitous (MOTIS, offene Fahrplandaten). "+(T.anyRT?"Für diese Fahrt liegen Echtzeitdaten vor; Verspätungen werden angezeigt.":"Für diese Fahrt liegen keine Echtzeitdaten vor – Position und Zeiten entsprechen dem Sollfahrplan.")+(T.cancelled?" Die Fahrt ist als ausgefallen gemeldet.":"")+"</p></div>",true); dv.scrollTop=keep;
 }
 async function liveTrip(query){
@@ -1366,7 +1371,7 @@ async function stationBoard(s,sig){
     h+="<p class='note'>Quelle: Transitous (MOTIS). Gleise und Verspätungen stammen aus den Live-Daten, soweit vorhanden. Ein Tipp auf einen Zug öffnet den Fahrtverlauf.</p>";
     box.innerHTML=h;
     const rb=$("#boardRefresh"); if(rb) rb.onclick=()=>{ box.innerHTML=skeletonHTML(); stationBoard(s,newSig()); };
-    box.querySelectorAll(".trow").forEach(b=>{ b.onclick=()=>{ const trip=b.getAttribute("data-trip"); if(!trip) return; showTrip(trip,b.getAttribute("data-name"),newSig(),{num:b.getAttribute("data-num"),to:b.getAttribute("data-to"),agency:b.getAttribute("data-agency")}).catch(e=>{ if(e&&e.name!=="AbortError") showDetail("<h3>"+esc(b.getAttribute("data-name"))+"</h3><p class='sub'>Fahrtverlauf nicht abrufbar ("+esc(e.message)+").</p>"); }); }; });
+    box.querySelectorAll(".trow").forEach(b=>{ b.onclick=()=>{ const trip=b.getAttribute("data-trip"); if(!trip) return; showTrip(trip,b.getAttribute("data-name"),newSig(),{num:b.getAttribute("data-num"),to:b.getAttribute("data-to"),agency:b.getAttribute("data-agency"),station:s}).catch(e=>{ if(e&&e.name!=="AbortError") showDetail("<h3>"+esc(b.getAttribute("data-name"))+"</h3><p class='sub'>Fahrtverlauf nicht abrufbar ("+esc(e.message)+").</p>"); }); }; });
   }catch(e){
     if(e&&e.name==="AbortError") return;
     box.innerHTML="<p class='note'>Live-Abfahrten nicht abrufbar ("+esc(e.message)+"). <button type='button' class='mini' id='boardRetry'>Erneut versuchen</button></p>";
