@@ -1,0 +1,13 @@
+# Arbeitsordner und Rohdaten (nicht Teil des Repos)
+data/
+work/
+tmp/
+page/
+
+# Python
+__pycache__/
+*.pyc
+
+# Betriebssystem
+.DS_Store
+Thumbs.db

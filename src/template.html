@@ -1,0 +1,1385 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schienenradar – Live-Karte, Verspätungen und Engpässe im deutschen Schienennetz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fafafa; --card:#ffffff; --line:#e7e5e4; --line-soft:#f1efee;
+  --ink:#18181b; --ink2:#52525b; --ink3:#8a8a93;
+  --accent:#f43f5e; --accent-soft:#fde8ec;
+  --c0:#e7e5e4; --c1:#fecdd3; --c2:#fda4af; --c3:#fb7185; --c4:#f43f5e; --c5:#9f1239;
+  --fv:#111827; --sb:#3b82f6; --rv:#71717a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:'Outfit',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100dvh;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;gap:20px;padding:14px 22px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;min-width:260px}
+.brand svg{color:var(--accent);flex:none}
+.brand h1{font-size:19px;font-weight:600;letter-spacing:-.01em;margin:0;line-height:1.2}
+.brand p{margin:2px 0 0;font-size:12.5px;color:var(--ink3)}
+.brand #subtitle2{font-size:11.5px;opacity:.85}
+.search{position:relative;flex:1;min-width:280px;max-width:520px}
+.search input{width:100%;padding:10px 14px 10px 38px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:14px;background:var(--card);color:var(--ink);outline:none;transition:border-color .15s,box-shadow .15s}
+.search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.search .ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--ink3);pointer-events:none}
+.results{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.08);overflow:hidden;display:none;z-index:40;max-height:340px;overflow-y:auto}
+.results.open{display:block}
+.res{display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;font-size:14px;border-bottom:1px solid var(--line-soft)}
+.res:last-child{border-bottom:0}
+.res:hover{background:var(--accent-soft)}
+.res .badge{font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink3);border:1px solid var(--line);border-radius:6px;padding:2px 6px;flex:none}
+.res .badge.live{color:var(--accent);border-color:var(--c1)}
+.res .meta{margin-left:auto;color:var(--ink3);font-size:12px;white-space:nowrap}
+.controls{display:flex;align-items:center;gap:16px;margin-left:auto}
+.switch{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);cursor:pointer;user-select:none}
+.switch input{appearance:none;width:34px;height:20px;border-radius:99px;background:var(--switch-off);position:relative;transition:background .15s;cursor:pointer;margin:0}
+.switch input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.switch input:checked{background:var(--accent)}
+.switch input:checked::after{transform:translateX(14px)}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:0;min-height:0}
+.mapwrap{position:relative;background:var(--mapbg);min-height:520px;overflow:hidden}
+#tiles{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;filter:saturate(.55) brightness(1.03)}
+[data-theme="dark"] #tiles{filter:invert(1) hue-rotate(180deg) saturate(.5) brightness(.92) contrast(.95)}
+#base{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#map{position:absolute;inset:0;width:100%;height:100%;cursor:grab;display:block}
+#map.drag{cursor:grabbing}
+.legend{position:absolute;left:16px;bottom:76px;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:11.5px;color:var(--ink2);backdrop-filter:blur(6px)}
+.legend .row{display:flex;align-items:center;gap:7px;margin-top:5px}
+.legend .sw{width:26px;height:5px;border-radius:3px;flex:none}
+.legend b{font-weight:600;color:var(--ink)}
+.metric{position:absolute;left:16px;top:14px;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:4px;display:flex;gap:2px;backdrop-filter:blur(6px)}
+.metric button{border:0;background:transparent;font:inherit;font-size:12.5px;color:var(--ink2);padding:6px 10px;border-radius:9px;cursor:pointer}
+.metric button.on{background:var(--ink);color:var(--card)}
+.livestat{position:absolute;left:16px;top:56px;background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:11.5px;color:var(--ink2);max-width:min(430px,62%);line-height:1.45;backdrop-filter:blur(6px)}
+.livestat .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:6px}
+.livestat .dim{color:var(--ink3)}
+.hint{position:absolute;right:16px;top:14px;background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:11.5px;color:var(--ink3)}
+.timebar{position:absolute;left:16px;right:16px;bottom:16px;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:9px 14px;display:flex;align-items:center;gap:12px;backdrop-filter:blur(6px)}
+.timebar button{border:1px solid var(--line);background:var(--card);border-radius:9px;font:inherit;font-size:12.5px;padding:5px 10px;cursor:pointer;color:var(--ink2)}
+.timebar button:hover{border-color:var(--accent);color:var(--accent)}
+#clock{font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:500;min-width:52px;text-align:center}
+#time{flex:1;accent-color:var(--accent)}
+.tcount{font-size:12px;color:var(--ink3);white-space:nowrap}
+#tooltip{position:absolute;pointer-events:none;background:#18181b;color:#fff;border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.45;display:none;max-width:260px;z-index:20;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+#tooltip b{font-weight:600}
+#tooltip .dim{color:#a1a1aa}
+.panel{border-left:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;min-height:0;max-height:calc(100dvh - 57px);overflow:hidden}
+.tabs{display:flex;gap:2px;padding:10px 12px 0;border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:transparent;font:inherit;font-size:13px;color:var(--ink3);padding:8px 10px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:500}
+.tab{display:none;padding:14px 16px 18px;overflow-y:auto;flex:1}
+.tab.on{display:block}
+.tab h2{font-size:14px;font-weight:600;margin:0 0 4px}
+.tab .lead{font-size:12.5px;color:var(--ink2);margin:0 0 12px;line-height:1.5}
+.bench{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line-soft);cursor:pointer}
+.bench:hover{background:var(--accent-soft)}
+.bench .nm{font-size:12.5px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bench .sub{font-size:11px;color:var(--ink3)}
+.bench .bar{height:6px;background:var(--line-soft);border-radius:4px;overflow:hidden;margin-top:4px}
+.bench .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--c2),var(--accent));border-radius:4px}
+.bench .val{font-family:'JetBrains Mono',monospace;font-size:12px;text-align:right;color:var(--ink);white-space:nowrap}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:12.5px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.kv span:nth-child(2){font-family:'JetBrains Mono',monospace;color:var(--ink)}
+.detail{border-top:1px solid var(--line);padding:12px 16px;background:var(--bg);max-height:46%;overflow-y:auto}
+.detail h3{font-size:13.5px;margin:0 0 2px;font-weight:600}
+.detail .x{float:right;border:0;background:transparent;color:var(--ink3);cursor:pointer;font-size:16px;line-height:1}
+.detail .sub{font-size:12px;color:var(--ink3);margin:0 0 8px}
+.dep{display:grid;grid-template-columns:46px 1fr auto;gap:8px;font-size:12.5px;padding:5px 0;border-bottom:1px solid var(--line-soft);align-items:baseline}
+.dep .t{font-family:'JetBrains Mono',monospace;color:var(--ink)}
+.dep .d{color:var(--ink3);font-size:11.5px}
+.pill{display:inline-block;font-size:10.5px;font-weight:600;padding:2px 6px;border-radius:6px;background:var(--line-soft);color:var(--ink2);margin-right:4px}
+.pill.fv{background:#111827;color:#fff}.pill.sb{background:#dbeafe;color:#1d4ed8}.pill.rv{background:var(--line-soft)}
+.pill.delay{background:var(--accent-soft);color:var(--delay-ink)}
+.note{font-size:11.5px;color:var(--ink3);line-height:1.5;margin-top:10px}
+svg.chart{width:100%;height:150px;display:block}
+.axis{font-size:10px;fill:var(--ink3)}
+.why p{font-size:13px;line-height:1.6;color:var(--ink2);margin:0 0 10px}
+.why h3{font-size:13px;font-weight:600;margin:14px 0 4px;color:var(--ink)}
+.why .big{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:500;color:var(--ink);letter-spacing:-.02em}
+.why .cap{font-size:11.5px;color:var(--ink3)}
+@media (max-width:1000px){
+  main{grid-template-columns:1fr}
+  .panel{max-height:none;border-left:0;border-top:1px solid var(--line)}
+  .mapwrap{height:70dvh}
+}
+/* ---------- Modern: Themen, Zug-Icons, Folgen */
+:root{
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 10px 28px rgba(16,24,40,.08);
+  --glass:rgba(255,255,255,.92);
+  --mapbg:#f4f3f1;
+  --switch-off:#d6d3d1;
+  --delay-ink:#be123c;
+  --cat-ice:#0f172a; --cat-ice-fg:#ffffff;
+  --cat-ic:#334155; --cat-ic-fg:#ffffff;
+  --cat-en:#6d28d9; --cat-en-fg:#ffffff;
+  --cat-tgv:#0284c7; --cat-tgv-fg:#ffffff;
+  --cat-fex:#b45309; --cat-fex-fg:#ffffff;
+  --cat-re:#047857; --cat-re-fg:#ffffff;
+  --cat-rb:#0f766e; --cat-rb-fg:#ffffff;
+  --cat-s:#2563eb; --cat-s-fg:#ffffff;
+  --cat-zug:#71717a; --cat-zug-fg:#ffffff;
+}
+[data-theme="dark"]{
+  --bg:#0b0f14; --card:#111827; --line:#1f2937; --line-soft:#18212e;
+  --ink:#f1f5f9; --ink2:#cbd5e1; --ink3:#8b9bb0;
+  --accent:#fb7185; --accent-soft:#3a1a25;
+  --c0:#1e293b; --c1:#4c2433; --c2:#7f2d43; --c3:#be3455; --c4:#f43f5e; --c5:#fda4af;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.45);
+  --glass:rgba(17,24,39,.88);
+  --mapbg:#0d1219;
+  --switch-off:#334155;
+  --delay-ink:#fda4af;
+  --cat-ice:#f1f5f9; --cat-ice-fg:#0f172a;
+  --cat-ic:#cbd5e1; --cat-ic-fg:#0f172a;
+  --cat-en:#8b5cf6; --cat-en-fg:#ffffff;
+  --cat-tgv:#38bdf8; --cat-tgv-fg:#0f172a;
+  --cat-fex:#f59e0b; --cat-fex-fg:#0f172a;
+  --cat-re:#34d399; --cat-re-fg:#0f172a;
+  --cat-rb:#2dd4bf; --cat-rb-fg:#0f172a;
+  --cat-s:#60a5fa; --cat-s-fg:#0f172a;
+  --cat-zug:#94a3b8; --cat-zug-fg:#0f172a;
+}
+.chip{display:inline-flex;align-items:center;gap:4px;height:19px;padding:0 8px 0 5px;border-radius:10px;background:var(--cc);color:var(--cf);font-size:10.5px;font-weight:600;letter-spacing:.03em;white-space:nowrap;vertical-align:middle;line-height:1}
+.chip svg{width:12px;height:12px;flex:none}
+.chip b{font-weight:600}
+.chip.sm{height:16px;font-size:9.5px;padding:0 6px 0 4px;gap:3px}
+.chip.sm svg{width:10px;height:10px}
+.chip.ice{--cc:var(--cat-ice);--cf:var(--cat-ice-fg)}
+.chip.ic{--cc:var(--cat-ic);--cf:var(--cat-ic-fg)}
+.chip.en{--cc:var(--cat-en);--cf:var(--cat-en-fg)}
+.chip.tgv{--cc:var(--cat-tgv);--cf:var(--cat-tgv-fg)}
+.chip.fex{--cc:var(--cat-fex);--cf:var(--cat-fex-fg)}
+.chip.re{--cc:var(--cat-re);--cf:var(--cat-re-fg)}
+.chip.rb{--cc:var(--cat-rb);--cf:var(--cat-rb-fg)}
+.chip.s{--cc:var(--cat-s);--cf:var(--cat-s-fg)}
+.chip.zug{--cc:var(--cat-zug);--cf:var(--cat-zug-fg)}
+.iconbtn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:11px;cursor:pointer;transition:border-color .15s,color .15s;padding:0}
+.iconbtn:hover{border-color:var(--accent);color:var(--accent)}
+.iconbtn svg{width:17px;height:17px}
+.iconbtn .sun{display:none}
+[data-theme="dark"] .iconbtn .sun{display:block}
+[data-theme="dark"] .iconbtn .moon{display:none}
+.followpill{position:absolute;right:16px;top:52px;display:none;align-items:center;gap:8px;background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:5px 6px 5px 12px;font-size:12px;color:var(--ink2);box-shadow:var(--shadow);backdrop-filter:blur(6px);z-index:15}
+.followpill .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse 1.6s infinite;flex:none}
+.followpill b{color:var(--ink);font-weight:600}
+.followpill button{border:1px solid var(--line);background:var(--card);color:var(--ink2);font:inherit;font-size:11.5px;border-radius:999px;padding:4px 10px;cursor:pointer}
+.followpill button:hover{border-color:var(--accent);color:var(--accent)}
+.livestat .dot{animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(244,63,94,.55)}70%{box-shadow:0 0 0 7px rgba(244,63,94,0)}100%{box-shadow:0 0 0 0 rgba(244,63,94,0)}}
+.actrow{display:flex;gap:6px;margin:2px 0 10px}
+.actrow button{border:1px solid var(--line);background:var(--card);color:var(--ink2);font:inherit;font-size:11.5px;border-radius:9px;padding:5px 10px;cursor:pointer}
+.actrow button:hover{border-color:var(--accent);color:var(--accent)}
+.actrow button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.legend,.metric,.hint,.timebar,.livestat,.results{box-shadow:var(--shadow)}
+.dbar{display:grid;grid-template-columns:86px 1fr 52px;gap:8px;align-items:center;font-size:12px;padding:3px 0}
+.dbar .dt{height:8px;background:var(--line-soft);border-radius:5px;overflow:hidden}
+.dbar .dt i{display:block;height:100%;background:linear-gradient(90deg,var(--c2),var(--accent));border-radius:5px}
+.dbar .dv{text-align:right;font-family:'JetBrains Mono',monospace;color:var(--ink)}
+.attr{position:absolute;right:16px;bottom:76px;font-size:10.5px;color:var(--ink3);background:var(--glass);border:1px solid var(--line);border-radius:8px;padding:3px 8px}
+.tabs button{padding:8px 8px;font-size:12.5px}
+.dep.passed{opacity:.55}
+.late{color:var(--delay-ink);font-family:'JetBrains Mono',monospace;font-size:11.5px}
+.mapwrap.live .legend,.mapwrap.live .attr{bottom:16px}
+.rt{display:inline-flex;align-items:center;font:700 9px/1 Outfit,system-ui,sans-serif;letter-spacing:.05em;padding:3px 6px;border-radius:999px;vertical-align:middle;white-space:nowrap}
+.rt.on{background:#16a34a;color:#fff}
+.rt.off{background:#94a3b8;color:#fff}
+[data-theme="dark"] .rt.on{background:#22c55e;color:#052e16}
+[data-theme="dark"] .rt.off{background:#475569;color:#e2e8f0}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 18l-2 3M16 18l2 3"/><circle cx="8.5" cy="14.5" r="1"/><circle cx="15.5" cy="14.5" r="1"/></svg>
+    <div>
+      <h1>Schienenradar</h1>
+      <p id="subtitle">Live-Karte, Verspätungen und Engpässe im deutschen Schienennetz</p>
+      <p id="subtitle2">Sollfahrplan: Referenztag Dienstag, 12. Januar 2027</p>
+    </div>
+  </div>
+  <div class="search">
+    <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="text" autocomplete="off" placeholder="Bahnhof, Linie oder Zugnummer – z. B. Köln Hbf, ICE 1, S9, ICE 597">
+    <div class="results" id="results"></div>
+  </div>
+  <div class="controls">
+    <label class="switch"><input type="checkbox" id="trains" checked><span>Züge zeigen</span></label>
+    <label class="switch"><input type="checkbox" id="live"><span>Live-Daten</span></label>
+    <label class="switch"><input type="checkbox" id="basemap" checked><span>Karte</span></label>
+    <button class="iconbtn" id="theme" title="Hell/Dunkel umschalten" aria-label="Hell/Dunkel umschalten">
+      <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </div>
+</header>
+<main>
+  <section class="mapwrap">
+    <canvas id="tiles"></canvas>
+    <canvas id="base"></canvas>
+    <canvas id="map"></canvas>
+    <div class="metric" id="metric">
+      <button data-m="peak" class="on">Spitzenstunde je Gleis</button>
+      <button data-m="day">Züge/Tag je Gleis</button>
+      <button data-m="fv">Fernverkehrsanteil</button>
+    </div>
+    <div class="livestat" id="livestat" style="display:none"></div>
+    <div class="hint">Ziehen = verschieben · Mausrad = Zoom · Klick = Details</div>
+    <div class="followpill" id="followpill"></div>
+    <div class="attr">Karte: © OpenStreetMap-Mitwirkende (Kacheln: OpenStreetMap France / openstreetmap.de)</div>
+    <div class="legend" id="legend"></div>
+    <div class="timebar">
+      <button id="play">▶</button>
+      <span id="clock">07:30</span>
+      <input type="range" id="time" min="0" max="86340" step="60" value="27000">
+      <span class="tcount" id="tcount"></span>
+      <button id="now">Jetzt</button>
+    </div>
+    <div id="tooltip"></div>
+  </section>
+  <aside class="panel">
+    <nav class="tabs" id="tabs">
+      <button data-tab="engpass" class="on">Engpässe</button>
+      <button data-tab="knoten">Knoten</button>
+      <button data-tab="verspaetung">Verspätung</button>
+      <button data-tab="verlauf">Verlauf</button>
+      <button data-tab="warum">Warum?</button>
+    </nav>
+    <div class="tab on" id="tab-engpass"></div>
+    <div class="tab" id="tab-knoten"></div>
+    <div class="tab why" id="tab-verspaetung"></div>
+    <div class="tab" id="tab-verlauf"></div>
+    <div class="tab why" id="tab-warum"></div>
+    <div class="detail" id="detail" style="display:none"></div>
+  </aside>
+</main>
+<script>window.DATA=/*__DATA__*/;</script>
+<script>
+(function(){
+"use strict";
+const D = window.DATA;
+const $ = (s)=>document.querySelector(s);
+const cv = $("#map"), ctx = cv.getContext("2d");
+const tcv = $("#tiles"), tctx = tcv.getContext("2d");
+const W = {cx:10.3, cy:51.1, scale:60, metric:"peak", sel:null, hover:null, t:27000, playing:false, live:false, showTrains:true, showMap:true, follow:false, theme:"light"};
+// ---------- Animation (Radar): reduzierte Bewegung wird respektiert
+const RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+const TRAIL_MS=240000;
+const ANIM={t0:performance.now(),last:0,gap:33,vt:null};
+// statische Ebene (Netz, Bahnhoefe, Beschriftung) als Offscreen-Canvas, damit die Zuege gleiten koennen
+const bcv=$("#base"), bctx=bcv.getContext("2d");
+const BASE={key:"",tilesDirty:true,placed:[]};
+const K = Math.cos(51.1*Math.PI/180);
+const C0X = 10.3, C0Y = 51.1;
+const mercY=(lat)=>Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))*180/Math.PI;
+const invMercY=(m)=>(2*Math.atan(Math.exp(m*Math.PI/180))-Math.PI/2)*180/Math.PI;
+const M0=mercY(C0Y);
+function projX(lon){return (lon-C0X)*K}
+function projY(lat){return -(mercY(lat)-M0)*K}
+function viewT(){ const sc=W.scale; return [cv.clientWidth/2-projX(W.cx)*sc, cv.clientHeight/2-projY(W.cy)*sc, sc]; }
+function toScreen(lon,lat){ const sc=W.scale; return [cv.clientWidth/2+(projX(lon)-projX(W.cx))*sc, cv.clientHeight/2+(projY(lat)-projY(W.cy))*sc]; }
+function toGeo(x,y){ const wx=(x-cv.clientWidth/2)/W.scale+projX(W.cx), wy=(y-cv.clientHeight/2)/W.scale+projY(W.cy); return [ wx/K+C0X, invMercY(M0-wy/K) ]; }
+
+// ---------- Daten aufbereiten
+const subs = D.subs, nsub = subs.id.length;
+const subIdx = new Map(); for(let i=0;i<nsub;i++) subIdx.set(subs.id[i], i);
+function metricOf(i){
+  const tr = subs.tracks[i]||1;
+  if(W.metric==="peak") return subs.peak[i]/tr;
+  if(W.metric==="day") return subs.trains[i]/tr;
+  return subs.trains[i]>0 ? subs.fv[i]/subs.trains[i] : -1;
+}
+const CLASSES = {
+  peak:{edges:[5,10,15,20,25],cols:["#e7e5e4","#fecdd3","#fda4af","#fb7185","#f43f5e","#9f1239"],label:"Züge pro Stunde und Gleis",fmt:(v)=>v.toFixed(0)},
+  day:{edges:[20,40,60,90,130],cols:["#e7e5e4","#fecdd3","#fda4af","#fb7185","#f43f5e","#9f1239"],label:"Züge pro Tag und Gleis",fmt:(v)=>v.toFixed(0)},
+  fv:{edges:[0.02,0.1,0.2,0.35,0.5],cols:["#e7e5e4","#fecdd3","#fda4af","#fb7185","#f43f5e","#9f1239"],label:"Anteil Fernverkehr",fmt:(v)=>Math.round(v*100)+" %"}
+};
+function classOf(v){const e=CLASSES[W.metric].edges;let k=0;while(k<e.length&&v>=e[k])k++;return k}
+// Stuecke: Weltkoordinaten + Klasse
+const pieces = D.pieces.map(p=>{
+  const si = subIdx.get(p[0]); const pts = p[1].map(c=>[projX(c[0]),projY(c[1])]);
+  let minx=1e9,miny=1e9,maxx=-1e9,maxy=-1e9;
+  for(const q of pts){if(q[0]<minx)minx=q[0];if(q[0]>maxx)maxx=q[0];if(q[1]<miny)miny=q[1];if(q[1]>maxy)maxy=q[1]}
+  return {sub:p[0], si, pts, bb:[minx,miny,maxx,maxy], v: si===undefined?0:metricOf(si)};
+});
+function refreshClasses(){ for(const p of pieces){ p.v = p.si===undefined?0:metricOf(p.si); p.cl = classOf(p.v); } }
+refreshClasses();
+// Bahnhoefe
+const stations = D.stations.map((s,i)=>({i, n:s.n, la:s.la, lo:s.lo, nd:s.nd, d:s.d||0, p:s.p||0, ph:s.ph||0, o:s.o||0, dw:s.dw||0, fv:s.fv||0, sb:s.sb||0, rv:s.rv||0, x:projX(s.lo), y:projY(s.la)}));
+const stationsWithStats = stations.filter(s=>s.p>0).sort((a,b)=>b.p-a.p);
+const nameIdx = new Map();
+stations.forEach(s=>{const k=s.n.toLowerCase(); if(!nameIdx.has(k)) nameIdx.set(k,[]); nameIdx.get(k).push(s)});
+
+// ---------- Zugkategorien, Icons, Thema, Folgen
+const TRAIN_PATH="M5.5 1.5H10.5A2.5 2.5 0 0 1 13 4V10A2.5 2.5 0 0 1 10.5 12.5H5.5A2.5 2.5 0 0 1 3 10V4A2.5 2.5 0 0 1 5.5 1.5ZM6 3.5H10A1 1 0 0 1 11 4.5V6A1 1 0 0 1 10 7H6A1 1 0 0 1 5 6V4.5A1 1 0 0 1 6 3.5ZM5.1 9.5a0.9 0.9 0 1 0 1.8 0a0.9 0.9 0 1 0-1.8 0ZM9.1 9.5a0.9 0.9 0 1 0 1.8 0a0.9 0.9 0 1 0-1.8 0ZM4.6 12.5H6.1L5.3 14.5H3.8ZM9.9 12.5H11.4L12.2 14.5H10.7Z";
+const TRAIN_SVG="<svg viewBox='0 0 16 16' aria-hidden='true'><path fill='currentColor' fill-rule='evenodd' d='"+TRAIN_PATH+"'/></svg>";
+const CATDEF=[
+  {key:"ICE",cls:"ice",re:/^ICE/i},
+  {key:"IC",cls:"ic",re:/^(IC|EC)/i},
+  {key:"EN",cls:"en",re:/^(EN|NJ)/i},
+  {key:"TGV",cls:"tgv",re:/^(TGV|RJ|X)/i},
+  {key:"FEX",cls:"fex",re:/^(FEX|FLX)/i},
+  {key:"RE",cls:"re",re:/^(RE|IRE|MEX|SE)/i},
+  {key:"RB",cls:"rb",re:/^(RB|ABR|STB)/i},
+  {key:"S",cls:"s",re:/^S\s?\d|^S$/i},
+  {key:"ZUG",cls:"zug",re:/.*/}
+];
+const FVCATS=new Set(["ICE","IC","EN","TGV","FEX"]);
+function catOf(name){
+  const n=String(name==null?"":name).trim();
+  for(const d of CATDEF) if(d.re.test(n)) return d;
+  return CATDEF[CATDEF.length-1];
+}
+function catLabel(name){
+  const d=catOf(name);
+  if(d.key!=="ZUG") return d.key;
+  const m=String(name||"").trim().match(/^[A-Za-z\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc0-9]{1,4}/);
+  return m? m[0].toUpperCase() : "ZUG";
+}
+function chipHTML(name,small){
+  const d=catOf(name);
+  return "<span class='chip "+d.cls+(small?" sm":"")+"'>"+TRAIN_SVG+"<b>"+esc(catLabel(name))+"</b></span>";
+}
+function rtBadge(rt){ return "<span class='rt "+(rt?"on":"off")+"'>"+(rt?"LIVE":"OFFLINE")+"</span>"; }
+const CATCOL={
+  light:{ICE:["#0f172a","#ffffff"],IC:["#334155","#ffffff"],EN:["#6d28d9","#ffffff"],TGV:["#0284c7","#ffffff"],FEX:["#b45309","#ffffff"],RE:["#047857","#ffffff"],RB:["#0f766e","#ffffff"],S:["#2563eb","#ffffff"],ZUG:["#71717a","#ffffff"]},
+  dark:{ICE:["#f1f5f9","#0f172a"],IC:["#cbd5e1","#0f172a"],EN:["#8b5cf6","#ffffff"],TGV:["#38bdf8","#0f172a"],FEX:["#f59e0b","#0f172a"],RE:["#34d399","#0f172a"],RB:["#2dd4bf","#0f172a"],S:["#60a5fa","#0f172a"],ZUG:["#94a3b8","#0f172a"]}
+};
+const CLASSCOLS={light:["#e7e5e4","#fecdd3","#fda4af","#fb7185","#f43f5e","#9f1239"],dark:["#1e293b","#4c2433","#7f2d43","#be3455","#f43f5e","#fda4af"]};
+const PAL={
+  light:{ink:"#18181b",halo:"rgba(255,255,255,.85)",sel:"#111827",stFill:"#ffffff",stStroke:"#18181b",stSel:"#f43f5e",stSelStroke:"#9f1239",ring:"#ffffff"},
+  dark:{ink:"#f1f5f9",halo:"rgba(13,18,25,.85)",sel:"#f8fafc",stFill:"#0f172a",stStroke:"#e2e8f0",stSel:"#fb7185",stSelStroke:"#fda4af",ring:"#0b0f14"}
+};
+const spriteCache=new Map();
+let TRAIN_P2D=null;
+function rr(g,x,y,w,h,r){ if(g.roundRect){ g.beginPath(); g.roundRect(x,y,w,h,r); return; } g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
+function catSprite(key,label,rt){
+  const th=W.theme, k=key+"|"+label+"|"+th+"|"+(rt===undefined?"-":(rt?"1":"0"));
+  let sp=spriteCache.get(k); if(sp) return sp;
+  const col=CATCOL[th][key]||CATCOL[th].ZUG;
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const c=document.createElement("canvas"), g=c.getContext("2d");
+  g.font="600 10px Outfit, sans-serif";
+  const tw=Math.ceil(g.measureText(label).width);
+  const w=6+12+4+tw+8, h=19, pad=4;
+  let btxt="", bw=0;
+  if(rt!==undefined){ btxt=rt?"LIVE":"OFFLINE"; g.font="700 8px Outfit, sans-serif"; bw=Math.ceil(g.measureText(btxt).width)+10; }
+  const W2=w+(rt!==undefined?3+bw:0);
+  c.width=Math.ceil(W2*dpr); c.height=Math.ceil((h+2*pad)*dpr);
+  g.scale(dpr,dpr); g.translate(0,pad);
+  g.shadowColor=th==="dark"?"rgba(0,0,0,.6)":"rgba(15,23,42,.28)"; g.shadowBlur=5; g.shadowOffsetY=1.5;
+  rr(g,0,0,w,h,h/2); g.fillStyle=col[0]; g.fill();
+  g.shadowColor="transparent"; g.shadowBlur=0; g.shadowOffsetY=0;
+  if(!TRAIN_P2D) TRAIN_P2D=new Path2D(TRAIN_PATH);
+  g.save(); g.translate(6,3.5); g.scale(12/16,12/16); g.fillStyle=col[1]; g.fill(TRAIN_P2D,"evenodd"); g.restore();
+  g.fillStyle=col[1]; g.font="600 10px Outfit, sans-serif"; g.textBaseline="middle"; g.fillText(label,6+12+4,h/2+0.5);
+  if(rt!==undefined){
+    const bc=rt?(th==="dark"?["#22c55e","#052e16"]:["#16a34a","#ffffff"]):(th==="dark"?["#475569","#e2e8f0"]:["#94a3b8","#ffffff"]);
+    rr(g,w+3,(h-13)/2,bw,13,6.5); g.fillStyle=bc[0]; g.fill();
+    g.fillStyle=bc[1]; g.font="700 8px Outfit, sans-serif"; g.textAlign="center"; g.textBaseline="middle";
+    g.fillText(btxt,w+3+bw/2,h/2+0.5); g.textAlign="left";
+  }
+  sp={c:c,w:W2,h:h,pad:pad,rt:rt}; spriteCache.set(k,sp); return sp;
+}
+function drawTrain(x,y,key,label,zf,alpha,placed,withLabel,rd,rt){
+  const col=(CATCOL[W.theme][key]||CATCOL[W.theme].ZUG)[0];
+  const r=3.4*zf*(rd||1);
+  if(rt!==undefined){
+    ctx.beginPath(); ctx.arc(x,y,r+2.6,0,6.2832);
+    ctx.fillStyle=rt?(W.theme==="dark"?"#22c55e":"#16a34a"):(W.theme==="dark"?"#64748b":"#94a3b8");
+    ctx.globalAlpha=alpha; ctx.fill(); ctx.globalAlpha=1;
+  }
+  ctx.beginPath(); ctx.arc(x,y,r,0,6.2832); ctx.fillStyle=col; ctx.globalAlpha=alpha; ctx.fill();
+  ctx.lineWidth=1.6; ctx.strokeStyle=PAL[W.theme].ring; ctx.stroke();
+  ctx.globalAlpha=1;
+  if(!withLabel) return;
+  const sz=Math.min(zf,1.6);
+  const sp=catSprite(key,label,rt); const sw=sp.w*sz, sh=sp.h*sz;
+  const bx=x+6*zf, by=y-sh/2, box=[bx,by,bx+sw,by+sh];
+  for(const b of placed){ if(!(box[2]<b[0]||box[0]>b[2]||box[3]<b[1]||box[1]>b[3])) return; }
+  placed.push(box);
+  ctx.globalAlpha=alpha; ctx.drawImage(sp.c,bx,by-sp.pad*sz,sw,(sp.h+2*sp.pad)*sz); ctx.globalAlpha=1;
+}
+function applyTheme(th){
+  W.theme=th==="dark"?"dark":"light";
+  document.documentElement.setAttribute("data-theme",W.theme);
+  spriteCache.clear();
+  try{ localStorage.setItem("zuganalyse-theme",W.theme); }catch(e){}
+  renderLegend(); draw();
+}
+function initTheme(){
+  let th=null;
+  try{ th=localStorage.getItem("zuganalyse-theme"); }catch(e){}
+  if(th!=="dark"&&th!=="light") th=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";
+  W.theme=th; document.documentElement.setAttribute("data-theme",th);
+}
+const themeBtn=$("#theme"); if(themeBtn) themeBtn.onclick=()=>applyTheme(W.theme==="dark"?"light":"dark");
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ spriteCache.clear(); draw(); });
+
+// ----- Folgen: Karte bleibt auf dem ausgewaehlten Zug, bis man selbst zoomt oder verschiebt
+function tripCenter(){ const T=W.liveTrip; if(!T) return null; const p=tripPosAt(T.legs,Date.now()); return [p.x/K+C0X, invMercY(M0-p.y/K)]; }
+function centerOnTrip(){ const c=tripCenter(); if(c){ W.cx=c[0]; W.cy=c[1]; } }
+function flyTo(cx,cy,scale,ms){
+  if(RM||!ms){ W.cx=cx; W.cy=cy; if(scale) W.scale=scale; ANIM.vt=null; draw(); return; }
+  ANIM.vt={x0:W.cx,y0:W.cy,s0:W.scale,x1:cx,y1:cy,s1:scale||W.scale,t0:0,ms:ms};
+}
+function animFrame(){
+  requestAnimationFrame(animFrame);
+  const now=performance.now();
+  if(now-ANIM.last<ANIM.gap) return;
+  const dt=Math.min(120,now-ANIM.last); ANIM.last=now;
+  let dirty=false;
+  if(ANIM.vt){
+    const v=ANIM.vt; if(!v.t0) v.t0=now;
+    const u=Math.min(1,(now-v.t0)/v.ms), e=u<0.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
+    W.scale=Math.exp(Math.log(v.s0)+(Math.log(v.s1)-Math.log(v.s0))*e);
+    W.cx=v.x0+(v.x1-v.x0)*e; W.cy=v.y0+(v.y1-v.y0)*e;
+    if(u>=1) ANIM.vt=null;
+    dirty=true;
+  } else if(W.follow&&W.liveTrip){
+    const c=tripCenter();
+    if(c){ const dx=c[0]-W.cx, dy=c[1]-W.cy; if(Math.abs(dx)>2e-6||Math.abs(dy)>2e-6){ const k=1-Math.pow(0.015,dt/1000); W.cx+=dx*k; W.cy+=dy*k; dirty=true; } }
+  }
+  if(W.playing){ W.t=(W.t+dt*0.9)%86400; setTime(W.t,true); dirty=true; }
+  if(W.live&&LV.items) dirty=true;
+  if(!dirty) return;
+  const t0=performance.now(); draw(); const cost=performance.now()-t0;
+  ANIM.gap=cost>20?50:33; ANIM.frames=(ANIM.frames||0)+1; ANIM.costSum=(ANIM.costSum||0)+cost;
+}
+function updateFollowUI(){
+  const el=$("#followpill"); if(!el) return;
+  if(!W.follow||!W.liveTrip){ el.style.display="none"; return; }
+  el.style.display="flex";
+  el.innerHTML="<span class='dot'></span><span>Folgt <b>"+esc(W.liveTrip.name)+"</b></span><button data-act='route'>Ganze Strecke</button><button data-act='stop'>Stopp</button>";
+}
+function stopFollow(){ if(!W.follow) return; W.follow=false; updateFollowUI(); if(W.liveTrip) renderTripDetail(true); }
+document.addEventListener("click",e=>{
+  const b=e.target&&e.target.closest?e.target.closest("[data-act]"):null; if(!b) return;
+  const act=b.getAttribute("data-act");
+  if(act==="stop") stopFollow();
+  else if(act==="route"){ if(W.liveTrip){ W.follow=false; updateFollowUI(); if(W.sel&&W.sel.pts) bboxZoom(W.sel.pts); renderTripDetail(true); } }
+  else if(act==="follow"){ if(W.liveTrip){ W.follow=!W.follow; if(W.follow){ const c=tripCenter(); if(c) flyTo(c[0],c[1],W.scale<300?900:W.scale,700); } updateFollowUI(); renderTripDetail(true); } }
+});
+window.__zug={W:W,pos:function(){ const T=W.liveTrip; return T?tripPosAt(T.legs,Date.now()):null; }};
+
+// ---------- Linien / Fahrten
+const lines = D.lines.map(l=>({name:l.name, cat:l.cat, agency:l.agency, n:l.n, pats:l.pats, trips:l.trips, ck:catOf(l.name).key, cl:catLabel(l.name)}));
+const lineIdx = new Map();
+lines.forEach((l,li)=>{const k=l.name.toLowerCase().replace(/\s+/g,""); if(!lineIdx.has(k)) lineIdx.set(k,[]); lineIdx.get(k).push(li)});
+function patSpan(pat){const n=pat.stops.length; return [pat.dep[0], pat.arr[n-1]]}
+const tripList = [];
+lines.forEach((l,li)=>{ l.trips.forEach(t=>{ const pat=l.pats[t[0]]; const sp=patSpan(pat); tripList.push({li, pi:t[0], start:t[1], s:t[1]+sp[0], e:t[1]+sp[1], pat}); }); });
+tripList.sort((a,b)=>a.s-b.s);
+
+// Geometrie zwischen zwei Bahnhoefen (aus Netzpfad oder Luftlinie)
+const legCache = new Map();
+const pieceBySub=new Map(); for(const p of pieces){ if(!pieceBySub.has(p.sub)) pieceBySub.set(p.sub,p); }
+function legGeom(a,b){
+  const key = a<b? a+"|"+b : b+"|"+a;
+  if(legCache.has(key)) return legCache.get(key);
+  const A = stations[a], B = stations[b];
+  let pts = [];
+  const path = D.paths[key];
+  if(path && path.length){
+    let last = null;
+    for(const sid of path){
+      const pc = pieceBySub.get(sid);
+      if(!pc) continue;
+      let arr = pc.pts;
+      if(last){ const d1=Math.hypot(arr[0][0]-last[0],arr[0][1]-last[1]); const d2=Math.hypot(arr[arr.length-1][0]-last[0],arr[arr.length-1][1]-last[1]); if(d2<d1) arr = arr.slice().reverse(); }
+      else { const d1=Math.hypot(arr[0][0]-A.x,arr[0][1]-A.y); const d2=Math.hypot(arr[arr.length-1][0]-A.x,arr[arr.length-1][1]-A.y); if(d2<d1) arr = arr.slice().reverse(); }
+      pts = pts.concat(arr); last = pts[pts.length-1];
+    }
+  }
+  if(pts.length<2) pts = [[A.x,A.y],[B.x,B.y]];
+  const dA = Math.hypot(pts[0][0]-A.x,pts[0][1]-A.y), dB = Math.hypot(pts[pts.length-1][0]-B.x,pts[pts.length-1][1]-B.y);
+  if(dB<dA) pts = pts.reverse();
+  const cum=[0]; for(let i=1;i<pts.length;i++) cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+  const g = {pts, cum, total:cum[cum.length-1]||1e-6};
+  legCache.set(key,g); return g;
+}
+function posOnLeg(g,f){ const target=f*g.total; let lo=0,hi=g.cum.length-1; while(lo<hi-1){const m=(lo+hi)>>1; if(g.cum[m]<target) lo=m; else hi=m;} const seg=g.cum[hi]-g.cum[lo]||1e-9; const t=(target-g.cum[lo])/seg; return [g.pts[lo][0]+(g.pts[hi][0]-g.pts[lo][0])*t, g.pts[lo][1]+(g.pts[hi][1]-g.pts[lo][1])*t]; }
+function tripPos(tr, t){
+  const pat=tr.pat, n=pat.stops.length;
+  for(let k=0;k<n;k++){
+    const ta=tr.start+pat.arr[k], td=tr.start+pat.dep[k];
+    if(t>=ta && t<td){ const s=stations[pat.stops[k]]; return {x:s.x, y:s.y, k, cat:lines[tr.li].cat}; }
+  }
+  for(let k=0;k<n-1;k++){
+    const t0=tr.start+pat.dep[k], t1=tr.start+pat.arr[k+1];
+    if(t>=t0 && t<t1){ const g=legGeom(pat.stops[k],pat.stops[k+1]); const f=(t-t0)/Math.max(t1-t0,1); return {x:posOnLeg(g,f)[0], y:posOnLeg(g,f)[1], k, cat:lines[tr.li].cat}; }
+  }
+  return null;
+}
+let active = [];
+function updateActive(){
+  active = [];
+  const t = W.t;
+  for(const tr of tripList){ if(tr.s>t) break; if(tr.e<t) continue; const p=tripPos(tr,t); if(p) active.push({tr, x:p.x, y:p.y, cat:p.cat}); }
+}
+const hhmm = (s)=>{const h=Math.floor(s/3600)%24, m=Math.floor(s%3600/60); return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")};
+
+// ---------- Karte zeichnen
+function resize(){
+  const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio||1, 2);
+  cv.width = Math.round(r.width*dpr); cv.height = Math.round(r.height*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+  tcv.width = cv.width; tcv.height = cv.height; tctx.setTransform(dpr,0,0,dpr,0,0);
+  fitIfNeeded();
+}
+function fitIfNeeded(){ if(!W.fitted){ fit(); W.fitted=true; } }
+function fit(){
+  let minx=1e9,miny=1e9,maxx=-1e9,maxy=-1e9;
+  for(const p of pieces){ if(p.bb[0]<minx)minx=p.bb[0]; if(p.bb[2]>maxx)maxx=p.bb[2]; if(p.bb[1]<miny)miny=p.bb[1]; if(p.bb[3]>maxy)maxy=p.bb[3]; }
+  const w=cv.clientWidth, h=cv.clientHeight, pad=40;
+  const sc=Math.min((w-2*pad)/(maxx-minx), (h-2*pad)/(maxy-miny));
+  W.scale=sc; W.cx=(minx+maxx)/2/K + C0X; W.cy=invMercY(M0-((miny+maxy)/2)/K);
+}
+function baseKey(){
+  const s=W.sel;
+  return [W.scale.toFixed(2),W.cx.toFixed(4),W.cy.toFixed(4),W.theme,W.metric,W.showMap?1:0,cv.clientWidth,cv.clientHeight,
+    s?((s.sub==null?"":s.sub)+"/"+(s.line==null?"":s.line)+"/"+(s.station==null?"":s.station)+"/"+(s.pts?s.pts.length+":"+s.pts[0][0].toFixed(4)+","+s.pts[0][1].toFixed(4):"")):""
+  ].join("|");
+}
+function drawStatic(T,w,h){
+  const sc=T[2], TX=T[0], TY=T[1];
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  if(bcv.width!==cv.width||bcv.height!==cv.height){ bcv.width=cv.width; bcv.height=cv.height; }
+  bctx.setTransform(dpr,0,0,dpr,0,0);
+  bctx.clearRect(0,0,w,h);
+  const view=[(0-TX)/sc,(0-TY)/sc,(w-TX)/sc,(h-TY)/sc];
+  const cols=CLASSCOLS[W.theme];
+  bctx.lineCap="round"; bctx.lineJoin="round";
+  const lw = Math.max(1.1, Math.min(4.5, sc/45));
+  for(let c=0;c<cols.length;c++){
+    bctx.beginPath();
+    for(const p of pieces){
+      if(p.cl!==c) continue;
+      if(p.bb[2]<view[0]||p.bb[0]>view[2]||p.bb[3]<view[1]||p.bb[1]>view[3]) continue;
+      const pts=p.pts;
+      bctx.moveTo(pts[0][0]*sc+TX, pts[0][1]*sc+TY);
+      for(let i=1;i<pts.length;i++) bctx.lineTo(pts[i][0]*sc+TX, pts[i][1]*sc+TY);
+    }
+    bctx.strokeStyle=cols[c]; bctx.lineWidth = c===0? lw*0.8 : lw*(1+0.25*c/cols.length); bctx.stroke();
+  }
+  // Auswahl (Linie / Zug / Bahnhof)
+  if(W.sel && W.sel.pts){
+    bctx.beginPath();
+    const pts=W.sel.pts;
+    bctx.moveTo(pts[0][0]*sc+TX, pts[0][1]*sc+TY);
+    for(let i=1;i<pts.length;i++) bctx.lineTo(pts[i][0]*sc+TX, pts[i][1]*sc+TY);
+    bctx.strokeStyle=PAL[W.theme].sel; bctx.lineWidth=Math.max(2.5,lw*1.8); bctx.stroke();
+  }
+  // Bahnhoefe
+  const maxP = stationsWithStats.length? stationsWithStats[0].p : 1;
+  for(const s of stationsWithStats.slice(0,600)){
+    const x=s.x*sc+TX, y=s.y*sc+TY; if(x<-20||x>w+20||y<-20||y>h+20) continue;
+    const r = Math.max(2, Math.min(9, 2+ 6*Math.sqrt(s.p/maxP)));
+    bctx.beginPath(); bctx.arc(x,y,r,0,6.2832);
+    const isSel = s.i===(W.sel&&W.sel.station);
+    bctx.fillStyle = isSel ? PAL[W.theme].stSel : PAL[W.theme].stFill; bctx.fill();
+    bctx.lineWidth=1.4; bctx.strokeStyle = isSel ? PAL[W.theme].stSelStroke : PAL[W.theme].stStroke; bctx.stroke();
+  }
+  bctx.font="500 11px Outfit, sans-serif"; bctx.textBaseline="middle";
+  const labelN = sc>140 ? 90 : sc>70 ? 45 : 26;
+  const placed=[];
+  for(const s of stationsWithStats.slice(0,labelN)){
+    const x=s.x*sc+TX, y=s.y*sc+TY; if(x<0||x>w||y<0||y>h) continue;
+    const txt=s.n.replace(/^S\+U /,"").replace(/ Bhf$/,"");
+    const tw=bctx.measureText(txt).width;
+    const box=[x+6,y-9,x+14+tw,y+9];
+    let hit=false; for(const b of placed){ if(!(box[2]<b[0]||box[0]>b[2]||box[3]<b[1]||box[1]>b[3])){ hit=true; break; } }
+    if(hit) continue;
+    placed.push(box);
+    bctx.lineWidth=3; bctx.strokeStyle=PAL[W.theme].halo; bctx.strokeText(txt, x+9, y);
+    bctx.fillStyle=PAL[W.theme].ink; bctx.fillText(txt, x+9, y);
+  }
+  BASE.placed=placed;
+}
+function drawTrail(o,x,y,sc,TX,TY,zf,now){
+  const it=o.it, dur=Math.max(it.arr-it.dep,1);
+  const f1=(now-it.dep)/dur; if(f1<=0) return;
+  const f0=Math.max(0,f1-(TRAIL_MS/dur));
+  const len=(f1-f0)*(it.cum[it.cum.length-1]||0)*sc;
+  if(len<10) return;
+  const col=(CATCOL[W.theme][it.ck]||CATCOL[W.theme].ZUG)[0];
+  const N=6; let px=x, py=y;
+  ctx.lineCap="round";
+  for(let k=1;k<=N;k++){
+    const q=along(it.pts,it.cum,f1-(f1-f0)*k/N); const qx=q[0]*sc+TX, qy=q[1]*sc+TY;
+    ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(qx,qy);
+    ctx.globalAlpha=0.5*(1-(k-1)/N); ctx.strokeStyle=col; ctx.lineWidth=Math.max(1.2,2.2*zf)*(1-0.45*(k-1)/N); ctx.stroke();
+    px=qx; py=qy;
+  }
+  ctx.globalAlpha=1;
+}
+function draw(){
+  const w=cv.clientWidth, h=cv.clientHeight;
+  const T=viewT(), sc=T[2], TX=T[0], TY=T[1];
+  const key=baseKey();
+  if(key!==BASE.key){ BASE.key=key; drawStatic(T,w,h); BASE.tilesDirty=true; }
+  if(BASE.tilesDirty){ BASE.tilesDirty=false; if(W.showMap) drawTiles(w,h,!!ANIM.vt); else tctx.clearRect(0,0,w,h); }
+  ctx.clearRect(0,0,w,h);
+  const placed=BASE.placed.slice();
+  // Zuege (Sollfahrplan) mit Kategorie-Icon
+  if(W.showTrains && !(W.live && LV.items && LV.items.length)){
+    const zf=Math.max(1,Math.min(2.2,sc/500));
+    const lblAll=sc>800, lblFV=sc>260;
+    for(const a of active){
+      const x=a.x*sc+TX, y=a.y*sc+TY; if(x<-5||x>w+5||y<-5||y>h+5) continue;
+      const L=lines[a.tr.li];
+      const alpha=(W.sel && W.sel.line!==undefined && W.sel.line!==a.tr.li)?0.25:0.92;
+      drawTrain(x,y,L.ck,L.cl,zf,alpha,placed,alpha>0.5&&(lblAll||(lblFV&&FVCATS.has(L.ck))),FVCATS.has(L.ck)?1:0.85);
+    }
+  }
+  // Live-Zuege (Transitous) mit Kategorie-Icon
+  if(W.live && LV.items){
+    const now=Date.now();
+    const fin=RM?1:Math.max(0,Math.min(1,(Date.now()-LV.stamp)/500));
+    const zf=Math.max(1,Math.min(2.2,sc/600));
+    const lblAll=sc>900, lblFV=sc>220;
+    for(const o of LV.items){
+      const p=liveItemPos(o,now); const x=p[0]*sc+TX, y=p[1]*sc+TY; o.sx=x; o.sy=y;
+      if(x<-10||x>w+10||y<-10||y>h+10) continue;
+      const isFV=FVCATS.has(o.it.ck);
+      if(o.kind==="fahrt") drawTrail(o,x,y,sc,TX,TY,zf,now);
+      drawTrain(x,y,o.it.ck,o.it.cl,zf,0.95*fin,placed,lblAll||(lblFV&&isFV),isFV?1.1:0.95,o.it.rt?1:0);
+      if(W.hoverLive===o){ ctx.beginPath(); ctx.arc(x,y,11,0,6.2832); ctx.strokeStyle=PAL[W.theme].ink; ctx.lineWidth=1.5; ctx.stroke(); }
+    }
+  }
+  // Ausgewaehlte Live-Fahrt: aktuelle Position
+  if(W.liveTrip){
+    const p=tripPosAt(W.liveTrip.legs,Date.now()); const x=p.x*sc+TX, y=p.y*sc+TY;
+    if(!RM){ const ph=((performance.now()-ANIM.t0)%2200)/2200; for(let k=0;k<2;k++){ const q=(ph+k*0.5)%1; ctx.beginPath(); ctx.arc(x,y,8+q*34,0,6.2832); ctx.strokeStyle="rgba(244,63,94,"+(0.55*(1-q)).toFixed(3)+")"; ctx.lineWidth=2; ctx.stroke(); } }
+    ctx.beginPath(); ctx.arc(x,y,12,0,6.2832); ctx.fillStyle="rgba(244,63,94,.2)"; ctx.fill();
+    ctx.beginPath(); ctx.arc(x,y,6,0,6.2832); ctx.fillStyle="#f43f5e"; ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle=PAL[W.theme].ring; ctx.stroke();
+    const sp=catSprite(catOf(W.liveTrip.name).key,W.liveTrip.name,W.liveTrip.anyRT?1:0), zf=1.25;
+    ctx.drawImage(sp.c,x+10,y-sp.h*zf/2-sp.pad*zf,sp.w*zf,(sp.h+2*sp.pad)*zf);
+  }
+}
+
+// ---------- Interaktion
+let drag=null;
+cv.addEventListener("mousedown",e=>{ANIM.vt=null; drag={x:e.offsetX,y:e.offsetY,cx:W.cx,cy:W.cy}; cv.classList.add("drag")});
+window.addEventListener("mouseup",()=>{drag=null; cv.classList.remove("drag")});
+cv.addEventListener("mousemove",e=>{
+  if(drag){ const dx=(e.offsetX-drag.x)/W.scale/K, dy=(e.offsetY-drag.y)/W.scale; W.cx=drag.cx-dx; W.cy=drag.cy+dy; stopFollow(); draw(); liveViewChanged(); return; }
+  hoverAt(e.offsetX,e.offsetY);
+});
+cv.addEventListener("mouseleave",()=>{ $("#tooltip").style.display="none"; W.hover=null; W.hoverLive=null });
+cv.addEventListener("wheel",e=>{ e.preventDefault(); ANIM.vt=null; const f=e.deltaY<0?1.2:1/1.2; const before=toGeo(e.offsetX,e.offsetY); W.scale=Math.max(25,Math.min(20000,W.scale*f)); const after=toGeo(e.offsetX,e.offsetY); W.cx += before[0]-after[0]; W.cy += before[1]-after[1]; stopFollow(); draw(); liveViewChanged(); },{passive:false});
+cv.addEventListener("click",e=>{ if(W.hoverLive){ openLiveItem(W.hoverLive); } else if(W.hover){ selectSub(W.hover); } });
+function hoverAt0(x,y){
+  const T=viewT(), sc=T[2];
+  if(W.live && LV.items){
+    let bo=null,bd=1e9;
+    for(const o of LV.items){ if(o.sx===undefined) continue; const d=Math.hypot(o.sx-x,o.sy-y); if(d<11&&d<bd){bd=d;bo=o;} }
+    if(bo){
+      W.hoverLive=bo; W.hover=null;
+      const tip=$("#tooltip"), it=bo.it;
+      tip.innerHTML="<b>"+chipHTML(it.name,"sm")+" "+esc(it.name)+"</b><br>"+esc(it.from.name)+" → "+esc(it.to.name)+"<br><span class='dim'>"+fmtClock(it.dep)+" – "+fmtClock(it.arr)+(bo.kind==="halt"?" · Halt":"")+" · "+rtBadge(it.rt)+" · Klick zeigt den Verlauf</span>";
+      tip.style.display="block"; tip.style.left=(x+14)+"px"; tip.style.top=(y+14)+"px";
+      return;
+    }
+  }
+  W.hoverLive=null;
+  const wx=(x-T[0])/sc, wy=(y-T[1])/sc;
+  let best=null, bd=1e9;
+  for(const p of pieces){
+    if(p.cl===0 && W.metric!=="fv") continue;
+    if(wx<p.bb[0]-0.02||wx>p.bb[2]+0.02||wy<p.bb[1]-0.02||wy>p.bb[3]+0.02) continue;
+    for(let i=1;i<p.pts.length;i++){
+      const a=p.pts[i-1], b=p.pts[i];
+      const dx=b[0]-a[0], dy=b[1]-a[1]; const t=Math.max(0,Math.min(1,((wx-a[0])*dx+(wy-a[1])*dy)/(dx*dx+dy*dy||1e-9)));
+      const d=Math.hypot(wx-(a[0]+dx*t), wy-(a[1]+dy*t));
+      if(d<bd){bd=d; best=p}
+    }
+  }
+  const tip=$("#tooltip");
+  if(best && bd*sc<12){
+    W.hover=best; const i=best.si;
+    const bl=D.bottlenecks.find(b=>b.sub===best.sub);
+    const title = bl ? bl.label.replace(" - "," ↔ ") : "Streckenabschnitt";
+    tip.innerHTML = "<b>"+title+"</b><br>"+
+      subs.trains[i]+" Züge/Tag · Spitze "+subs.peak[i].toFixed(0)+"/h<br>"+
+      "<span class='dim'>"+subs.tracks[i]+" Gleise · vmax "+(subs.vmax[i]||"—")+" km/h · FV "+(subs.trains[i]?Math.round(100*subs.fv[i]/subs.trains[i]):0)+" %</span>";
+    tip.style.display="block"; tip.style.left=(x+14)+"px"; tip.style.top=(y+14)+"px";
+  } else { W.hover=null; tip.style.display="none"; }
+}
+function hoverAt(x,y){ const prev=W.hoverLive; hoverAt0(x,y); if(W.hoverLive!==prev) draw(); }
+function zoomTo(lon,lat,scale){ flyTo(lon,lat,scale?Math.max(25,Math.min(20000,scale)):W.scale,700); }
+function bboxZoom(pts){
+  if(!pts||!pts.length) return;
+  let minx=1e9,miny=1e9,maxx=-1e9,maxy=-1e9;
+  for(const p of pts){minx=Math.min(minx,p[0]);maxx=Math.max(maxx,p[0]);miny=Math.min(miny,p[1]);maxy=Math.max(maxy,p[1]);}
+  const w=cv.clientWidth,h=cv.clientHeight;
+  const sx=Math.max(maxx-minx,1e-4), sy=Math.max(maxy-miny,1e-4);
+  flyTo(((minx+maxx)/2)/K + C0X, invMercY(M0-((miny+maxy)/2)/K), Math.max(25,Math.min(20000,Math.min((w-160)/sx,(h-200)/sy))), 800);
+}
+
+// ---------- Auswahl
+function selectSub(p){
+  W.liveTrip=null; W.follow=false; updateFollowUI();
+  const i=p.si; const bl=D.bottlenecks.find(b=>b.sub===p.sub);
+  W.sel={pts:p.pts, sub:p.sub};
+  showDetail("<h3>"+(bl?bl.label.replace(" - "," ↔ "):"Streckenabschnitt")+"</h3>"+
+    "<p class='sub'>"+subs.tracks[i]+" Gleise · "+(subs.vmax[i]||"—")+" km/h Höchstgeschwindigkeit · "+(subs.use[i]==="mixed"?"Mischverkehr":subs.use[i]==="passenger"?"Personenverkehr":"Güterverkehr")+"</p>"+
+    kv([["Züge pro Tag", subs.trains[i]],["davon Fernverkehr", subs.fv[i]],["davon S-Bahn", subs.sb[i]],["davon Regionalverkehr", subs.rv[i]],["Spitzenstunde", subs.peak[i].toFixed(0)+" Züge/h"],["je Gleis", (subs.peak[i]/subs.tracks[i]).toFixed(1)+" Züge/h"]]));
+  draw();
+}
+function kv(rows){ return "<div>"+rows.map(r=>"<div class='kv'><span>"+r[0]+"</span><span>"+r[1]+"</span></div>").join("")+"</div>"; }
+function showDetail(html){ const d=$("#detail"); d.innerHTML="<button class='x' id='closeDetail'>×</button>"+html; d.style.display="block"; $("#closeDetail").onclick=()=>{ if(d.querySelector(".tripview")){ W.liveTrip=null; W.follow=false; updateFollowUI(); } d.style.display="none"; W.sel=null; draw(); }; }
+function selectStation(s){
+  W.liveTrip=null; W.follow=false; updateFollowUI(); W.sel={station:s.i};
+  zoomTo(s.lo,s.la,Math.max(W.scale,120));
+  const deps=[];
+  for(const l of lines){ for(let pi=0;pi<l.pats.length;pi++){ const pat=l.pats[pi]; const k=pat.stops.indexOf(s.i); if(k<0) continue; const dest=stations[pat.stops[pat.stops.length-1]].n; for(const t of l.trips){ if(t[0]!==pi) continue; const tt=t[1]+pat.dep[k]; if(tt>=W.t-1800 && tt<=W.t+5400) deps.push({t:tt, line:l.name, cat:l.cat, to:dest}); } } }
+  deps.sort((a,b)=>a.t-b.t);
+  const rows = deps.slice(0,14).map(d=>"<div class='dep'><span class='t'>"+hhmm(d.t)+"</span><span>"+chipHTML(d.line)+" "+d.line+" <span class='d'>→ "+d.to+"</span></span><span class='d'>"+Math.round((d.t-W.t)/60)+" min</span></div>").join("");
+  showDetail("<h3>"+s.n+"</h3><p class='sub'>"+s.d+" Abfahrten/Tag · Spitze "+s.p+" Züge/h ("+String(s.ph).padStart(2,"0")+" Uhr) · bis zu "+s.o+" Züge gleichzeitig</p>"+
+    (rows||"<p class='note'>Keine Abfahrten im gewählten Zeitfenster.</p>")+
+    (W.live? "<div id='livedep'><p class='note'>Live-Abfahrten werden geladen …</p></div>" : ""));
+  if(W.live) liveStation(s).then(h=>{ const el=$("#livedep"); if(el) el.innerHTML=h; });
+  draw();
+}
+function selectLine(li){
+  W.liveTrip=null; W.follow=false; updateFollowUI(); const l=lines[li]; W.sel={line:li};
+  const pts=[]; const seen=new Set();
+  for(const pat of l.pats){ for(let k=0;k<pat.stops.length-1;k++){ const g=legGeom(pat.stops[k],pat.stops[k+1]); for(const q of g.pts) pts.push(q); } }
+  W.sel.pts=pts; bboxZoom(pts);
+  const act=active.filter(a=>a.tr.li===li).length;
+  showDetail("<h3>Linie "+l.name+"</h3><p class='sub'>"+chipHTML(l.name)+" "+l.agency+" · "+l.n+" Fahrten am Referenztag · "+act+" gerade unterwegs</p>"+
+    kv([["Fahrtmuster", l.pats.length],["Halte je Richtung", l.pats[0].stops.length]])+
+    "<p class='note'>Die Punkte auf der Karte zeigen die Züge dieser Linie nach Sollfahrplan des Referenztags. Mit aktivierten Live-Daten zeigt die Karte stattdessen die Züge nach aktuellem Fahrplan.</p>"+ liveLineHint(l));
+  draw();
+}
+function liveLineHint(l){ return W.live? "<p class='note'>Live: Zugnummern lassen sich oben suchen, z. B. „ICE 597“.</p>" : ""; }
+
+// ---------- Live (Transitous / MOTIS: offene Fahrplandaten, ohne Schluessel, CORS aktiv)
+const LIVE="https://api.transitous.org/api";
+const RAIL=new Set(["HIGHSPEED_RAIL","LONG_DISTANCE","NIGHT_RAIL","REGIONAL_RAIL","SUBURBAN"]);
+const MODE_CAT={HIGHSPEED_RAIL:"FV",LONG_DISTANCE:"FV",NIGHT_RAIL:"FV",REGIONAL_RAIL:"RV",SUBURBAN:"SB"};
+const MODE_NAME={HIGHSPEED_RAIL:"Hochgeschwindigkeitszug",LONG_DISTANCE:"Fernzug",NIGHT_RAIL:"Nachtzug",REGIONAL_RAIL:"Regionalzug",SUBURBAN:"S-Bahn"};
+const DE={minLat:47.2,maxLat:55.1,minLon:5.8,maxLon:15.1};
+const esc=(s)=>String(s==null?"":s).replace(/[&<>"]/g,(c)=>c==="&"?"&amp;":c==="<"?"&lt;":c===">"?"&gt;":"&quot;");
+const fmtClock=(ms)=>ms>0?new Date(ms).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Berlin"}):"—";
+function fmtDur(ms){ const m=Math.max(0,Math.round(ms/60000)); return m<60? m+" min" : Math.floor(m/60)+" h "+String(m%60).padStart(2,"0")+" min"; }
+function decodePoly(str,prec){
+  const out=[]; let i=0,lat=0,lon=0; const f=Math.pow(10,prec==null?5:prec);
+  while(i<str.length){
+    let shift=0,res=0,b;
+    do{ b=str.charCodeAt(i++)-63; res|=(b&31)<<shift; shift+=5; }while(b>=32);
+    lat+=((res&1)?~(res>>1):(res>>1));
+    shift=0; res=0;
+    do{ b=str.charCodeAt(i++)-63; res|=(b&31)<<shift; shift+=5; }while(b>=32);
+    lon+=((res&1)?~(res>>1):(res>>1));
+    out.push([lon/f,lat/f]);
+  }
+  return out;
+}
+function worldPts(str,prec){ return decodePoly(str,prec).map(c=>[projX(c[0]),projY(c[1])]); }
+function isoZ(d){ return d.toISOString().replace(/\.\d{3}Z$/,"Z"); }
+function normTrain(s){ return String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,""); }
+async function apiGet(path,params,signal){
+  const u=new URL(LIVE+path);
+  for(const k in params) u.searchParams.set(k,params[k]);
+  const r=await fetch(u.toString(),{signal:signal});
+  if(!r.ok){ let m="HTTP "+r.status; try{ const j=await r.json(); if(j&&j.error) m=j.error; }catch(e){} const er=new Error(m); er.http=r.status; throw er; }
+  return r.json();
+}
+function cumLen(pts){ const c=[0]; for(let i=1;i<pts.length;i++) c.push(c[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])); return c; }
+function along(pts,cum,f){
+  if(!pts.length) return [0,0];
+  if(pts.length<2) return [pts[0][0],pts[0][1]];
+  const total=cum[cum.length-1]||0; const target=Math.max(0,Math.min(1,f))*total;
+  let lo=0,hi=cum.length-1; while(lo<hi-1){ const m=(lo+hi)>>1; if(cum[m]<target) lo=m; else hi=m; }
+  const seg=cum[hi]-cum[lo]||1e-9; const t=(target-cum[lo])/seg;
+  return [pts[lo][0]+(pts[hi][0]-pts[lo][0])*t, pts[lo][1]+(pts[hi][1]-pts[lo][1])*t];
+}
+function nearestIdx(pts,x,y,from){ let b=from,bd=Infinity; for(let i=from;i<pts.length;i++){ const dx=pts[i][0]-x, dy=pts[i][1]-y, d=dx*dx+dy*dy; if(d<bd){bd=d;b=i;} } return b; }
+
+// ----- Zugnummernsuche
+let liveAbort=null;
+function newSig(){ if(liveAbort) liveAbort.abort(); liveAbort=new AbortController(); return liveAbort.signal; }
+const TRAINPREF=/^(ICE|IC|EC|ECE|EN|NJ|RE|RB|IRE|S|FEX|TGV|RJ|X|FLX|ABR|STB|MEX|SE)$/;
+function trainQueryOf(raw){
+  const m=String(raw||"").trim().match(/^([A-Za-z]{1,4})?\s*-?\s*(\d{3,5})$/);
+  if(!m) return null;
+  const pref=(m[1]||"").toUpperCase();
+  if(pref && !TRAINPREF.test(pref)) return null;
+  return {pref:pref,num:m[2],norm:pref+m[2],label:(pref?pref+" ":"")+m[2]};
+}
+function nameMatches(dn,q){
+  const n=normTrain(dn);
+  if(q.pref) return n===q.norm;
+  const m=n.match(/(\d+)$/);
+  return !!m && parseInt(m[1],10)===parseInt(q.num,10);
+}
+async function findTrain(q,onProgress,signal,maxWins){
+  const now=Date.now(), H=3600e3, wins=[];
+  wins.push({a:now-2*H,b:now+H,zoom:4});
+  for(let t=now+H;t<now+26*H;t+=2*H) wins.push({a:t,b:Math.min(t+2*H,now+26*H),zoom:4});
+  for(let t=now-2*H;t>now-26*H;t-=2*H) wins.push({a:Math.max(t-2*H,now-26*H),b:t,zoom:4});
+  if(!q.pref||/^(RE|RB|IRE|S|MEX|SE|STB|ABR)$/.test(q.pref)){
+    for(let t=now-2*H;t<now+4*H;t+=1200e3) wins.push({a:t,b:t+1200e3,zoom:7});
+  }
+  const hits=new Map();
+  const lim=maxWins||wins.length;
+  for(let i=0;i<lim;i++){
+    if(signal&&signal.aborted) throw new DOMException("abgebrochen","AbortError");
+    if(onProgress) onProgress(i,wins.length);
+    let segs=null;
+    try{
+      segs=await apiGet("/v6/map/trips",{min:DE.minLat+","+DE.minLon,max:DE.maxLat+","+DE.maxLon,zoom:wins[i].zoom,startTime:isoZ(new Date(wins[i].a)),endTime:isoZ(new Date(wins[i].b)),precision:0},signal);
+    }catch(e){ if(e.name==="AbortError") throw e; continue; }
+    for(const s of segs||[]){
+      if(!RAIL.has(s.mode)) continue;
+      const dep=Date.parse(s.departure||s.scheduledDeparture||""), arr=Date.parse(s.arrival||s.scheduledArrival||"");
+      for(const t of (s.trips||[])){
+        if(!nameMatches(t.displayName,q)) continue;
+        let h=hits.get(t.tripId);
+        if(!h){ h={tripId:t.tripId,name:t.displayName,dep:dep,arr:arr,from:s.from&&s.from.name,to:s.to&&s.to.name,mode:s.mode}; hits.set(t.tripId,h); }
+        else { if(dep<h.dep){h.dep=dep;h.from=s.from&&s.from.name;} if(arr>h.arr){h.arr=arr;h.to=s.to&&s.to.name;} }
+      }
+    }
+    if(hits.size) break;
+  }
+  return Array.from(hits.values());
+}
+function pickTrip(list){
+  const now=Date.now(); let best=list[0],bs=-Infinity;
+  for(const h of list){
+    let sc;
+    if(now>=h.dep&&now<=h.arr) sc=1e15-Math.abs((h.dep+h.arr)/2-now);
+    else if(h.dep>now) sc=1e12-(h.dep-now);
+    else sc=-(now-h.arr);
+    if(sc>bs){bs=sc;best=h;}
+  }
+  return best;
+}
+
+// ----- eine Fahrt anzeigen (Verlauf, Position, Halte)
+function tripPosAt(legs,now){
+  for(let li=0;li<legs.length;li++){
+    const L=legs[li];
+    if(now<L.start) return {x:L.pts[0][0],y:L.pts[0][1],state:"before",leg:li};
+    if(now>L.end) continue;
+    const seq=L.seq;
+    for(let k=0;k<seq.length;k++){
+      const s=seq[k];
+      if(now>=s.arr&&now<=s.dep) return {x:projX(s.lo),y:projY(s.la),state:"halt",stop:s,leg:li};
+      if(k<seq.length-1){
+        const nx=seq[k+1];
+        if(now>s.dep&&now<nx.arr){
+          const f=(now-s.dep)/Math.max(nx.arr-s.dep,1);
+          const i0=nearestIdx(L.pts,projX(s.lo),projY(s.la),0), i1=Math.max(i0,nearestIdx(L.pts,projX(nx.lo),projY(nx.la),i0));
+          const sub=L.pts.slice(i0,i1+1);
+          const p=along(sub,cumLen(sub),f);
+          return {x:p[0],y:p[1],state:"fahrt",a:s,b:nx,leg:li};
+        }
+      }
+    }
+    const last=L.pts[L.pts.length-1];
+    return {x:last[0],y:last[1],state:"after",leg:li};
+  }
+  const L=legs[legs.length-1]; const last=L.pts[L.pts.length-1];
+  return {x:last[0],y:last[1],state:"after",leg:legs.length-1};
+}
+async function showTrip(tripId,name,sig){
+  showDetail("<h3>"+esc(name)+"</h3><p class='sub'>Fahrtverlauf wird geladen …</p>");
+  const j=await apiGet("/v6/trip",{tripId:tripId},sig);
+  const legs=(j.legs||[]).filter(l=>RAIL.has(l.mode));
+  if(!legs.length) throw new Error("keine Zugfahrt gefunden");
+  const stops=[], legsInfo=[], route=[]; let anyRT=false, cancelled=false;
+  const mk=(s)=>({stopId:s.stopId||s.name, n:s.name||"?", la:s.lat, lo:s.lon,
+    arr:Date.parse(s.arrival||s.scheduledArrival||s.departure||s.scheduledDeparture||""),
+    dep:Date.parse(s.departure||s.scheduledDeparture||s.arrival||s.scheduledArrival||""),
+    sa:Date.parse(s.scheduledArrival||s.arrival||""), sd:Date.parse(s.scheduledDeparture||s.departure||""),
+    track:s.track||s.scheduledTrack||"", cancelled:!!s.cancelled});
+  for(const l of legs){
+    if(l.realTime) anyRT=true;
+    if(l.cancelled) cancelled=true;
+    const g=l.legGeometry;
+    const pts=(g&&g.points)?worldPts(g.points,g.precision==null?5:g.precision):[[projX(l.from.lon),projY(l.from.lat)],[projX(l.to.lon),projY(l.to.lat)]];
+    for(const p of pts) route.push(p);
+    const seq=[];
+    for(const s of [l.from].concat(l.intermediateStops||[],[l.to])){
+      const prev=stops[stops.length-1];
+      let o;
+      if(prev&&prev.stopId===(s.stopId||s.name)) o=prev; else { o=mk(s); stops.push(o); }
+      seq.push(o);
+    }
+    legsInfo.push({pts:pts,cum:cumLen(pts),seq:seq,start:Date.parse(l.startTime),end:Date.parse(l.endTime),rt:!!l.realTime,mode:l.mode,name:l.displayName||name,headsign:l.headsign||""});
+  }
+  W.liveTrip={tripId:tripId,name:name,legs:legsInfo,stops:stops,anyRT:anyRT,cancelled:cancelled,key:""};
+  W.sel={pts:route,live:true};
+  W.follow=true; { const c=tripCenter(); if(c) flyTo(c[0],c[1],900,900); } updateFollowUI();
+  showDetail("<div class='tripview'><p class='sub'>Verlauf wird aufbereitet …</p></div>");
+  renderTripDetail(true);
+}
+function renderTripDetail(force){
+  const T=W.liveTrip; if(!T) return;
+  const dv=$("#detail"); if(!dv||!dv.querySelector(".tripview")) return;
+  const now=Date.now(), p=tripPosAt(T.legs,now);
+  const first=T.stops[0], last=T.stops[T.stops.length-1];
+  const key=p.state+(p.stop?p.stop.n:p.b?p.b.n:"")+Math.floor(now/60000);
+  if(!force&&key===T.key) return;
+  T.key=key;
+  let status;
+  if(p.state==="before") status="Abfahrt in "+fmtDur(first.dep-now)+" in "+esc(first.n);
+  else if(p.state==="after") status="Ankunft vor "+fmtDur(now-last.arr)+" in "+esc(last.n);
+  else if(p.state==="halt") status="Halt in "+esc(p.stop.n)+" · Abfahrt in "+fmtDur(p.stop.dep-now);
+  else status="Unterwegs zwischen "+esc(p.a.n)+" und "+esc(p.b.n)+" · Ankunft in "+fmtDur(p.b.arr-now);
+  const rows=T.stops.map(s=>{
+    const isLast=(s===last);
+    const isHalt=(p.state==="halt"&&p.stop===s), isNext=(p.state==="fahrt"&&p.b===s);
+    const tSoll=isLast?(s.sa||s.arr):(s.sd||s.sa||s.arr);
+    const tIst=isLast?(s.arr||s.dep):(s.dep||s.arr);
+    const dl=(tIst>0&&tSoll>0)?Math.round((tIst-tSoll)/60000):0;
+    const passed=!isHalt&&!isNext&&now>(isLast?(s.arr||s.dep):(s.dep||s.arr));
+    const label=isHalt?" <b>Halt</b>":isNext?" <b>als Nächstes</b>":isLast?" <b>Ankunft</b>":"";
+    return "<div class='dep"+(passed?" passed":"")+"' style='"+(isHalt||isNext?"background:var(--accent-soft);border-radius:6px;":"")+"'><span class='t'>"+fmtClock(tSoll)+"</span><span>"+esc(s.n)+(s.track?" <span class='d'>Gl. "+esc(s.track)+"</span>":"")+(dl&&tIst>0?" <span class='late'>"+fmtClock(tIst)+"</span>":"")+"</span><span class='d'>"+(s.cancelled?"<span class='pill delay'>fällt aus</span>":(dl?"<span class='pill delay'>"+(dl>0?"+":"")+dl+" min</span>":""))+label+"</span></div>";
+  }).join("");
+  let curDl=0; const ref=p.state==="fahrt"?p.b:p.state==="halt"?p.stop:null;
+  if(ref){ const ts=ref.sd||ref.sa, ti=ref.dep||ref.arr; if(ts>0&&ti>0) curDl=Math.round((ti-ts)/60000); }
+  const dlBadge=curDl>0? " <span class='pill delay'>+"+curDl+" min</span>":"";
+  const cap=T.anyRT? "<div style='font-size:11.5px;color:var(--ink3);margin:0 0 4px'>Sollzeit, dahinter die Verspätung in Rot</div>":"";
+  showDetail("<div class='tripview'><h3>"+chipHTML(T.name)+" "+esc(T.name)+"</h3><p class='sub'>"+esc(first.n)+" → "+esc(last.n)+" · "+(MODE_NAME[T.legs[0].mode]||"Zug")+" · "+rtBadge(T.anyRT)+" "+(T.anyRT?"Position in Echtzeit":"Position nach Fahrplan")+"</p>"+
+    "<div style='font-size:12.5px;padding:2px 0 6px'><b>"+status+"</b>"+dlBadge+"</div>"+
+    "<div class='actrow'><button data-act='follow' class='"+(W.follow?"on":"")+"'>"+(W.follow?"Folgen aktiv":"Folgen")+"</button><button data-act='route'>Ganze Strecke</button></div>"+cap+rows+
+    "<p class='note'>Quelle: Transitous (MOTIS, offene Fahrplandaten). "+(T.anyRT?"Für diese Fahrt liegen Echtzeitdaten vor; Verspätungen werden angezeigt.":"Für diese Fahrt liegen keine Echtzeitdaten vor – Position und Zeiten entsprechen dem Sollfahrplan.")+(T.cancelled?" Die Fahrt ist als ausgefallen gemeldet.":"")+"</p></div>");
+}
+async function liveTrip(query){
+  const q=trainQueryOf(query);
+  if(!q) return;
+  setLive(true);
+  const sig=newSig(), label=q.label;
+  const info=(t)=>{ if(!sig.aborted) showDetail("<h3>"+esc(label)+"</h3><p class='sub'>"+t+"</p>"); };
+  try{
+    info("Fahrt wird im Fahrplan gesucht …");
+    const list=await findTrain(q,(i,n)=>{ info("Suche im Fahrplan … Zeitfenster "+(i+1)+" von "+n); },sig);
+    if(sig.aborted) return;
+    if(!list.length){
+      showDetail("<h3>"+esc(label)+"</h3><p class='sub'>Kein Zug mit dieser Nummer gefunden.</p><p class='note'>Gesucht wurde in den letzten und nächsten 26 Stunden im deutschen Streckennetz (Transitous/MOTIS). Bitte Gattung und Nummer prüfen – manche Züge verkehren nur an bestimmten Tagen oder tragen im Fahrplan eine andere Bezeichnung.</p>");
+      return;
+    }
+    const best=pickTrip(list);
+    await showTrip(best.tripId,best.name||label,sig);
+  }catch(err){
+    if(err.name==="AbortError") return;
+    showDetail("<h3>"+esc(label)+"</h3><p class='sub'>Live-Daten nicht verfügbar ("+esc(err.message)+").</p><p class='note'>Die Live-Schnittstelle ist nicht erreichbar. Ohne Live-Daten zeigt die Karte den Sollfahrplan des Referenztags.</p>");
+  }
+}
+async function liveStation(s){
+  try{
+    const g=await apiGet("/v1/geocode",{text:s.n});
+    const cand=(Array.isArray(g)?g:[]).filter(e=>e.type==="STOP"&&e.lat!=null&&e.lon!=null);
+    if(!cand.length) return "<p class='note'>Live: Bahnhof im Live-Fahrplan nicht gefunden.</p>";
+    let best=null,bd=1e9;
+    for(const e of cand){ const d=Math.hypot((e.lat-s.la)*111,(e.lon-s.lo)*111*K)+((e.id||"").indexOf("de-DELFI")>=0?0:0.4); if(d<bd){bd=d;best=e;} }
+    if(!best||bd>5) return "<p class='note'>Live: kein passender Bahnhof in der Nähe gefunden.</p>";
+    const j=await apiGet("/v6/stoptimes",{stopId:best.id,time:isoZ(new Date()),n:30});
+    const rows=(j.stopTimes||[]).filter(t=>RAIL.has(t.mode)).slice(0,12);
+    if(!rows.length) return "<p class='note'>Live: keine Zugabfahrten in den nächsten Minuten.</p>";
+    return "<h3 style='margin-top:12px'>Live-Abfahrten</h3>"+rows.map(t=>{
+      const dep=Date.parse((t.place&&(t.place.departure||t.place.scheduledDeparture))||""), sd=Date.parse((t.place&&(t.place.scheduledDeparture||t.place.departure))||"");
+      const dl=(dep>0&&sd>0)?Math.round((dep-sd)/60000):0;
+      return "<div class='dep'><span class='t'>"+fmtClock(dep)+"</span><span>"+chipHTML(t.displayName||t.routeShortName||"")+" "+esc(t.routeShortName||t.displayName||"?")+" <span class='d'>→ "+esc(t.headsign||"")+"</span></span><span class='d'>"+(t.cancelled?"<span class='pill delay'>fällt aus</span>":(dl?"<span class='pill delay'>"+(dl>0?"+":"")+dl+"</span>":""))+"</span></div>";
+    }).join("")+"<p class='note'>Quelle: Transitous (MOTIS). Verspätungen nur, soweit Echtzeitdaten vorliegen.</p>";
+  }catch(e){ return "<p class='note'>Live-Abfahrten nicht abrufbar ("+esc(e.message)+").</p>"; }
+}
+
+// ----- Live-Ebene: Zuege im aktuellen Kartenausschnitt
+const LV={items:null,stamp:0,err:null,busy:false,timer:null,vtimer:null};
+function viewBox(){ const a=toGeo(0,0), b=toGeo(cv.clientWidth,cv.clientHeight); return {minLat:Math.min(a[1],b[1]),maxLat:Math.max(a[1],b[1]),minLon:Math.min(a[0],b[0]),maxLon:Math.max(a[0],b[0])}; }
+function mapZoom(){ return Math.log2(Math.max(1,W.scale)*360*K/256); }
+function liveZoom(){ const vb=viewBox(), span=vb.maxLat-vb.minLat, z=mapZoom(); const min=span<2.5?8:7; return Math.max(4,Math.min(12,Math.round(Math.max(z,min)))); }
+function livePrecision(){ const z=mapZoom(); return z>=11?5:z>=8?4:z>=5?3:2; }
+function buildLiveItems(segs,prec){
+  const now=Date.now(), moving=new Map(), dwell=new Map();
+  for(const s of segs||[]){
+    if(!RAIL.has(s.mode)) continue;
+    const dep=Date.parse(s.departure||s.scheduledDeparture||""), arr=Date.parse(s.arrival||s.scheduledArrival||"");
+    if(!(dep>0&&arr>0&&arr>dep)) continue;
+    const tr=(s.trips&&s.trips[0])||{};
+    const pts=s.polyline?worldPts(s.polyline,prec):[[projX(s.from.lon),projY(s.from.lat)],[projX(s.to.lon),projY(s.to.lat)]];
+    const it={tripId:tr.tripId||"",name:tr.displayName||s.mode,mode:s.mode,dep:dep,arr:arr,pts:pts,cum:cumLen(pts),from:s.from,to:s.to,rt:!!s.realTime,ck:catOf(tr.displayName||s.mode).key,cl:catLabel(tr.displayName||s.mode)};
+    if(now>=dep&&now<=arr){ const c=moving.get(it.tripId); if(!c||it.dep>c.dep) moving.set(it.tripId,it); }
+    else if(dep>now){ const c=dwell.get(it.tripId); if(!c||it.dep<c.dep) dwell.set(it.tripId,it); }
+  }
+  const out=[];
+  moving.forEach(it=>out.push({kind:"fahrt",it:it}));
+  dwell.forEach((it,id)=>{ if(!moving.has(id)) out.push({kind:"halt",it:it}); });
+  return out;
+}
+async function liveFetch(){
+  if(!W.live||LV.busy) return;
+  LV.busy=true;
+  const vb=viewBox(), now=Date.now(), prec=livePrecision();
+  try{
+    const segs=await apiGet("/v6/map/trips",{min:vb.minLat.toFixed(3)+","+vb.minLon.toFixed(3),max:vb.maxLat.toFixed(3)+","+vb.maxLon.toFixed(3),zoom:liveZoom(),startTime:isoZ(new Date(now-120000)),endTime:isoZ(new Date(now+180000)),precision:prec});
+    LV.items=buildLiveItems(segs,prec); LV.stamp=Date.now(); LV.err=null;
+  }catch(e){ LV.err=e.message; }
+  LV.busy=false;
+  updateLiveStat(); draw();
+  scheduleLive();
+}
+function scheduleLive(){ clearTimeout(LV.timer); if(!W.live) return; LV.timer=setTimeout(liveFetch, mapZoom()<7?60000:30000); }
+function liveViewChanged(){ if(!W.live) return; clearTimeout(LV.vtimer); LV.vtimer=setTimeout(liveFetch,1000); }
+function updateLiveStat(){
+  const el=$("#livestat"); if(!el) return;
+  if(!W.live){ el.style.display="none"; return; }
+  el.style.display="block";
+  let h="<span class='dot'></span>";
+  if(LV.err) h+="<b>Live-Daten nicht verfügbar</b> ("+esc(LV.err)+") – es gilt der Sollfahrplan des Referenztags.";
+  else if(!LV.items) h+="Live-Daten werden geladen …";
+  else { const nrt=LV.items.filter(o=>o.it.rt).length; h+="<b>"+LV.items.length.toLocaleString("de-DE")+" Züge</b> im Ausschnitt · Stand "+fmtClock(LV.stamp)+" Uhr<br>"+rtBadge(true)+" "+nrt+" mit Echtzeit · "+rtBadge(false)+" "+(LV.items.length-nrt)+" nur Fahrplan"; }
+  h+="<br><span class='dim'>Quelle: Transitous (MOTIS). Positionen nach Fahrplan, Echtzeit nur soweit verfügbar.</span>";
+  el.innerHTML=h;
+}
+function setLive(on){
+  W.live=!!on; const cb=$("#live"); if(cb) cb.checked=W.live;
+  const tb=document.querySelector(".timebar"); if(tb) tb.style.display=W.live?"none":"flex";
+  const mw=document.querySelector(".mapwrap"); if(mw) mw.classList.toggle("live",W.live);
+  clearTimeout(LV.timer); clearTimeout(LV.vtimer);
+  if(W.live){ updateLiveStat(); liveFetch(); }
+  else { LV.items=null; LV.err=null; if(W.liveTrip){ W.liveTrip=null; W.follow=false; updateFollowUI(); if(W.sel&&W.sel.live) W.sel=null; } updateLiveStat(); draw(); }
+}
+function liveItemPos(o,now){
+  const it=o.it;
+  if(o.kind==="halt") return [projX(it.from.lon),projY(it.from.lat)];
+  return along(it.pts,it.cum,(now-it.dep)/Math.max(it.arr-it.dep,1));
+}
+function openLiveItem(o){
+  const sig=newSig();
+  showTrip(o.it.tripId,o.it.name,sig).catch(e=>{ if(e.name!=="AbortError") showDetail("<h3>"+esc(o.it.name)+"</h3><p class='sub'>Fahrtverlauf nicht abrufbar ("+esc(e.message)+").</p>"); });
+}
+
+// ---------- Hintergrundkarte (OpenStreetMap-Daten ueber CARTO)
+const TILE_SRC=[
+  {u:"https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png",subs:["a","b","c"]},
+  {u:"https://tile.openstreetmap.de/{z}/{x}/{y}.png",subs:[""]},
+  {u:"https://tile.openstreetmap.org/{z}/{x}/{y}.png",subs:[""]}
+];
+const tileCache=new Map();
+function tileUrl(z,x,y,si){ const src=TILE_SRC[si]||TILE_SRC[0]; const sub=src.subs[(x+y)%src.subs.length]; return src.u.replace("{s}",sub).replace("{z}",z).replace("{x}",x).replace("{y}",y); }
+function getTile(z,x,y,noFetch){
+  const key=z+"/"+x+"/"+y;
+  let t=tileCache.get(key);
+  if(!t && noFetch) return null;
+  if(!t){
+    t={img:new Image(),ok:false,err:false,src:0};
+    t.img.onload=()=>{ t.ok=true; BASE.tilesDirty=true; draw(); };
+    t.img.onerror=()=>{ t.src++; if(t.src<TILE_SRC.length){ t.img.src=tileUrl(z,x,y,t.src); } else { t.err=true; } };
+    t.img.src=tileUrl(z,x,y,0);
+    tileCache.set(key,t);
+    if(tileCache.size>600){ tileCache.delete(tileCache.keys().next().value); }
+  }
+  return t;
+}
+function drawTiles(w,h,noFetch){
+  const zf=mapZoom(), z=Math.max(3,Math.min(18,Math.floor(zf+0.5)));
+  const k=Math.pow(2,zf-z), size=256*k, n=Math.pow(2,z);
+  const a=toGeo(0,0), b=toGeo(w,h);
+  const lonA=Math.min(a[0],b[0]), lonB=Math.max(a[0],b[0]);
+  const latT=Math.max(-85,Math.min(85,Math.max(a[1],b[1]))), latB=Math.max(-85,Math.min(85,Math.min(a[1],b[1])));
+  const tyOf=(lat)=>{ const r=lat*Math.PI/180; return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n; };
+  const tx0=Math.max(0,Math.floor((lonA+180)/360*n)), tx1=Math.min(n-1,Math.floor((lonB+180)/360*n));
+  const ty0=Math.max(0,Math.floor(tyOf(latT))), ty1=Math.min(n-1,Math.floor(tyOf(latB)));
+  tctx.clearRect(0,0,w,h);
+  if(tx1<tx0||ty1<ty0||(tx1-tx0+1)*(ty1-ty0+1)>90) return;
+  for(let ty=ty0;ty<=ty1;ty++){
+    const lat=Math.atan(Math.sinh(Math.PI*(1-2*ty/n)))*180/Math.PI;
+    for(let tx=tx0;tx<=tx1;tx++){
+      const t=getTile(z,tx,ty,noFetch); if(!t||!t.ok) continue;
+      const p=toScreen(tx/n*360-180,lat);
+      tctx.drawImage(t.img,p[0],p[1],size+0.6,size+0.6);
+    }
+  }
+}
+
+// ---------- Verspaetung (Echtzeit, Stichprobe je Stunde seit Mitternacht)
+const DL={hours:{},loading:false,done:false,err:null,snap:null,progress:""};
+const DKEYS=["<0","0","1-2","3-5","6-10","11-15",">15"];
+const DNAMES={"<0":"zu früh","0":"pünktlich","1-2":"1–2 min","3-5":"3–5 min","6-10":"6–10 min","11-15":"11–15 min",">15":"über 15 min"};
+function berlinParts(){
+  const f=new Intl.DateTimeFormat("de-DE",{timeZone:"Europe/Berlin",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
+  const p=f.formatToParts(new Date()); const g=(t)=>+p.find(x=>x.type===t).value;
+  return {h:g("hour")%24,m:g("minute"),s:g("second")};
+}
+function berlinDayKey(){ return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()); }
+function isGermanStop(st){
+  const id=String((st&&st.stopId)||"");
+  if(!/^de-/.test(id)) return false;
+  return !/_(at|ch|fr|nl|pl|cz|dk|be|it|lu|es|gb|se|no|fi|hr|si|sk|hu|ro|bg|rs|ba|mk|al|me|gr|tr|ua|by|ru|lt|lv|ee|ie|pt):/.test(id);
+}
+function delayOfSeg(s){
+  const a=Date.parse(s.arrival||""), sa=Date.parse(s.scheduledArrival||"");
+  if(a>0&&sa>0) return (a-sa)/60000;
+  const d=Date.parse(s.departure||""), sd=Date.parse(s.scheduledDeparture||"");
+  if(d>0&&sd>0) return (d-sd)/60000;
+  return null;
+}
+function aggDelay(segs){
+  const per=new Map();
+  for(const s of segs||[]){
+    if(!RAIL.has(s.mode)||!s.realTime) continue;
+    if(!isGermanStop(s.to)) continue;
+    const d=delayOfSeg(s); if(d===null) continue;
+    const tr=(s.trips&&s.trips[0])||{};
+    const id=tr.tripId||((s.from&&s.from.name)+"|"+(s.to&&s.to.name));
+    const cur=per.get(id);
+    if(!cur||d>cur.d) per.set(id,{d:d,id:tr.tripId||"",name:tr.displayName||s.mode,mode:s.mode,from:s.from&&s.from.name,to:s.to&&s.to.name,arr:Date.parse(s.arrival||"")});
+  }
+  const out={n:0,sum:0,ge5:0,ge15:0,buckets:{},cats:{},top:[]};
+  DKEYS.forEach(k=>out.buckets[k]=0);
+  const arr=[];
+  per.forEach(v=>{
+    out.n++; out.sum+=v.d; if(v.d>=5) out.ge5++; if(v.d>=15) out.ge15++;
+    const b=v.d<0?"<0":v.d<0.5?"0":v.d<3?"1-2":v.d<6?"3-5":v.d<11?"6-10":v.d<16?"11-15":">15";
+    out.buckets[b]++;
+    const ck=catOf(v.name).key; const c=out.cats[ck]||(out.cats[ck]={n:0,sum:0}); c.n++; c.sum+=v.d;
+    arr.push(v);
+  });
+  arr.sort((x,y)=>y.d-x.d); out.top=arr.slice(0,8);
+  return out;
+}
+async function fetchDelayWindow(a,b){
+  const base={min:DE.minLat+","+DE.minLon,max:DE.maxLat+","+DE.maxLon,zoom:7,precision:0};
+  let len=b-a;
+  for(let tries=0;tries<3;tries++){
+    try{ return await apiGet("/v6/map/trips",Object.assign({startTime:isoZ(new Date(b-len)),endTime:isoZ(new Date(b))},base)); }
+    catch(e){ if(e.http!==422) throw e; len=Math.floor(len/2); if(len<120000) throw e; }
+  }
+  return [];
+}
+async function loadDelays(){
+  if(DL.loading||DL.done) return;
+  DL.loading=true; DL.err=null; renderDelay();
+  try{
+    const bp=berlinParts(), now=Date.now();
+    const midnight=now-(bp.h*3600+bp.m*60+bp.s)*1000;
+    const dayKey=berlinDayKey();
+    for(let h=0;h<=bp.h;h++){
+      if(DL.hours[h]) continue;
+      const key=dayKey+"-"+h;
+      let cached=null; try{ cached=JSON.parse(localStorage.getItem("zug-dl-"+key)||"null"); }catch(e){}
+      if(cached&&typeof cached.n==="number"){ DL.hours[h]=cached; renderDelay(); continue; }
+      let a=midnight+h*3600e3, b=a+10*60000;
+      if(b>now){ b=now; a=Math.max(a,now-10*60000); }
+      if(b-a<60000){ DL.hours[h]={n:0,sum:0,ge5:0,ge15:0,buckets:{},cats:{},top:[],empty:true}; continue; }
+      DL.progress="Stunde "+String(h).padStart(2,"0")+" von "+String(bp.h).padStart(2,"0")+" wird geladen …"; renderDelay();
+      DL.hours[h]=aggDelay(await fetchDelayWindow(a,b));
+      try{ localStorage.setItem("zug-dl-"+key,JSON.stringify(DL.hours[h])); }catch(e){}
+      renderDelay();
+    }
+    DL.progress="Aktueller Stand wird geladen …"; renderDelay();
+    DL.snap=aggDelay(await fetchDelayWindow(now-10*60000,now+2*60000));
+    DL.done=true;
+  }catch(e){ DL.err=e.message; }
+  DL.loading=false; DL.progress=""; renderDelay();
+}
+function dbar(label,val,max,fmt){
+  return "<div class='dbar'><span>"+label+"</span><span class='dt'><i style='width:"+Math.max(1,Math.round(100*val/max))+"%'></i></span><span class='dv'>"+fmt(val)+"</span></div>";
+}
+function renderDelay(){
+  const el=$("#tab-verspaetung"); if(!el) return;
+  const hs=Object.keys(DL.hours).map(Number).sort((a,b)=>a-b);
+  let n=0,sum=0,ge5=0,ge15=0; const buckets={}, cats={};
+  DKEYS.forEach(k=>buckets[k]=0);
+  for(const h of hs){
+    const d=DL.hours[h]; if(!d||d.empty) continue;
+    n+=d.n; sum+=d.sum; ge5+=d.ge5; ge15+=d.ge15;
+    for(const k of DKEYS) buckets[k]+=(d.buckets&&d.buckets[k])||0;
+    for(const c in (d.cats||{})){ const t=cats[c]||(cats[c]={n:0,sum:0}); t.n+=d.cats[c].n; t.sum+=d.cats[c].sum; }
+  }
+  const num=(v)=>v.toFixed(1).replace(".",",");
+  let html="<h2>Verspätungen heute</h2><p class='lead'>Ankunftsverspätung der Züge mit Echtzeitdaten – Stichprobe von 10 Minuten je Stunde seit Mitternacht.</p>";
+  if(DL.err) html+="<p class='note'>Daten nicht abrufbar ("+esc(DL.err)+").</p>";
+  if(DL.loading&&!n) html+="<p class='note'>"+esc(DL.progress||"Echtzeitdaten werden geladen …")+"</p>";
+  if(n){
+    const pct=(v)=>Math.round(100*v/n)+" %";
+    html+="<div class='big'>Ø "+num(sum/n)+" min</div><div class='cap'>mittlere Ankunftsverspätung von "+n.toLocaleString("de-DE")+" Zügen aus "+hs.filter(h=>DL.hours[h]&&!DL.hours[h].empty).length+" Stunden-Stichproben seit 00:00 Uhr</div>";
+    html+=kv([["pünktlich (unter 1 min)",pct(buckets["0"]+buckets["<0"])],["ab 5 min verspätet",pct(ge5)],["ab 15 min verspätet",pct(ge15)],["Züge mit Echtzeitdaten",n.toLocaleString("de-DE")]]);
+    const maxB=Math.max(1,...DKEYS.map(k=>buckets[k]));
+    html+="<h3>Verteilung</h3>"+DKEYS.map(k=>dbar(DNAMES[k],buckets[k],maxB,pct)).join("");
+    const cols=hs.filter(h=>DL.hours[h]&&!DL.hours[h].empty);
+    if(cols.length>1){
+      const W_=360,H_=112,pad=22,step=(W_-2*pad)/cols.length, maxV=Math.max(1,...cols.map(h=>DL.hours[h].sum/DL.hours[h].n));
+      let svg="<svg class='chart' viewBox='0 0 "+W_+" "+H_+"' preserveAspectRatio='none' style='height:112px'>";
+      cols.forEach((h,i)=>{
+        const v=DL.hours[h].sum/DL.hours[h].n, bh=Math.max(2,Math.round(70*v/maxV)), x=pad+i*step+step*0.15;
+        svg+="<rect x='"+x.toFixed(1)+"' y='"+(86-bh)+"' width='"+Math.max(3,step*0.7).toFixed(1)+"' height='"+bh+"' rx='3' fill='var(--accent)'/>";
+        if(cols.length<12||i%2===0) svg+="<text class='axis' x='"+x.toFixed(1)+"' y='104'>"+String(h).padStart(2,"0")+"</text>";
+      });
+      svg+="</svg>";
+      html+="<h3>Verlauf heute</h3>"+svg+"<div class='cap'>Mittlere Verspätung je Stunde in Minuten</div>";
+    }
+    const ck=Object.keys(cats).sort((a,b)=>cats[b].n-cats[a].n);
+    html+="<h3>Nach Gattung</h3>"+ck.map(c=>{ const nm=c==="ZUG"?"Zug":c; return "<div class='kv'><span>"+chipHTML(nm,"sm")+"</span><span>"+num(cats[c].sum/cats[c].n)+" min · "+cats[c].n.toLocaleString("de-DE")+" Züge</span></div>"; }).join("");
+  }
+  if(DL.snap&&DL.snap.top&&DL.snap.top.length){
+    html+="<h3>Gerade am stärksten verspätet</h3>"+DL.snap.top.map(t=>"<div class='dep dtop' data-trip='"+esc(t.id)+"' data-name='"+esc(t.name)+"' style='cursor:pointer'><span class='t'>"+fmtClock(t.arr)+"</span><span>"+chipHTML(t.name,"sm")+" "+esc(t.name)+" <span class='d'>→ "+esc(t.to)+"</span></span><span class='d'><span class='pill delay'>+"+Math.round(t.d)+" min</span></span></div>").join("")+"<div class='cap'>Klick folgt dem Zug auf der Karte.</div>";
+  }
+  if(DL.loading&&n) html+="<p class='note'>"+esc(DL.progress)+"</p>";
+  html+="<p class='note'>Quelle: Transitous (MOTIS). Echtzeitdaten liegen vor allem für Regionalzüge vor – Fernzüge melden häufig keine Verspätung und fehlen deshalb in dieser Auswertung. Die Werte sind eine Stichprobe, keine vollständige Statistik des Tages.</p>";
+  el.innerHTML=html;
+  el.querySelectorAll(".dtop").forEach(nd=>{ nd.onclick=()=>{ const nm=nd.getAttribute("data-name"); setLive(true); showTrip(nd.getAttribute("data-trip"),nm,newSig()).catch(e=>{ if(e.name!=="AbortError") showDetail("<h3>"+esc(nm)+"</h3><p class='sub'>Fahrtverlauf nicht abrufbar ("+esc(e.message)+").</p>"); }); }; });
+}
+
+// ---------- Suche
+const q=$("#q"), res=$("#results");
+// ----- Zielbahnhof einer Zugnummer ermitteln (fuer den Suchtreffer)
+const TM={key:"",state:"idle",dest:"",tripId:"",timer:null,abort:null};
+function trainMetaText(q){
+  if(TM.key!==q.norm) return "Ziel wird ermittelt …";
+  if(TM.state==="done") return "nach "+TM.dest;
+  if(TM.state==="none") return "Ziel nicht ermittelt";
+  if(TM.state==="err") return "Ziel nicht abrufbar";
+  return "Ziel wird ermittelt …";
+}
+function refreshSearch(){ if(res.classList.contains("open")) search(); }
+function resolveTrainMeta(q){
+  if(TM.key===q.norm && (TM.state==="loading"||TM.state==="done"||TM.state==="none")) return;
+  TM.key=q.norm; TM.state="loading";
+  clearTimeout(TM.timer);
+  TM.timer=setTimeout(async()=>{
+    if(TM.abort) TM.abort.abort();
+    const ac=TM.abort=new AbortController(), sig=ac.signal;
+    try{
+      const list=await findTrain(q,null,sig,9);
+      if(sig.aborted) return;
+      if(!list.length){ TM.state="none"; refreshSearch(); return; }
+      const best=pickTrip(list);
+      const j=await apiGet("/v6/trip",{tripId:best.tripId,detailedLegs:false},sig);
+      if(sig.aborted) return;
+      const legs=(j.legs||[]).filter(l=>RAIL.has(l.mode));
+      const lastLeg=legs[legs.length-1];
+      TM.dest=(lastLeg&&lastLeg.to&&lastLeg.to.name)||best.to||"";
+      TM.tripId=best.tripId; TM.state=TM.dest?"done":"none";
+    }catch(e){ if(e.name==="AbortError") return; TM.state="err"; }
+    refreshSearch();
+  },350);
+}
+function openTrainQuery(label){
+  const q=trainQueryOf(label); if(!q) return;
+  if(TM.key===q.norm&&TM.state==="done"&&TM.tripId){
+    setLive(true);
+    showTrip(TM.tripId,label,newSig()).catch(e=>{ if(e.name!=="AbortError") showDetail("<h3>"+esc(label)+"</h3><p class='sub'>Fahrtverlauf nicht abrufbar ("+esc(e.message)+").</p>"); });
+    return;
+  }
+  liveTrip(label);
+}
+function search(){
+  const raw=q.value.trim(); if(raw.length<2){ res.classList.remove("open"); return; }
+  const ql=raw.toLowerCase(); const out=[];
+  const tq=trainQueryOf(raw);
+  if(tq){ out.push({type:"live", label:tq.label, sub:trainMetaText(tq), id:tq.label, chip:tq.label}); resolveTrainMeta(tq); }
+  const qn=ql.replace(/\s+/g,""); for(const [k,arr] of lineIdx){ if(k===qn||k.startsWith(qn)) for(const li of arr.slice(0,2)) out.push({type:"line", label:"Linie "+lines[li].name, sub:lines[li].agency, li:li, chip:lines[li].name}); }
+  const st=[]; for(const s of stations){ if(s.n.toLowerCase().includes(ql)) st.push(s); }
+  st.sort((a,b)=>b.p-a.p); for(const s of st.slice(0,6)) out.push({type:"station", label:s.n, sub:s.p? s.p+" Züge/h Spitze":"", s});
+  for(const b of D.bottlenecks){ if(b.label && b.label.toLowerCase().includes(ql)) out.push({type:"engpass", label:b.label.replace(" - "," ↔ "), sub:"Engpass · "+b.peak.toFixed(0)+" Züge/h", b}); }
+  res.innerHTML = out.slice(0,10).map((o,i)=>{
+    const lead=(o.type==="live"||o.type==="line")?chipHTML(o.chip||o.label):"<span class='badge'>"+(o.type==="station"?"Bahnhof":"Engpass")+"</span>";
+    return "<div class='res' data-i='"+i+"'>"+lead+"<span>"+o.label+"</span><span class='meta'>"+o.sub+"</span></div>";
+  }).join("") || "<div class='res'>Kein Treffer</div>";
+  res.classList.add("open");
+  res.querySelectorAll(".res[data-i]").forEach(el=>{ el.onclick=()=>{ const o=out[+el.dataset.i]; res.classList.remove("open"); q.value=o.label;
+    if(o.type==="live"){ openTrainQuery(o.id); }
+    else if(o.type==="line") selectLine(o.li);
+    else if(o.type==="station") selectStation(o.s);
+    else { const p=pieces.find(x=>x.sub===o.b.sub); if(p){ selectSub(p); bboxZoom(p.pts); } }
+  };});
+}
+q.addEventListener("input",search);
+q.addEventListener("focus",search);
+document.addEventListener("click",e=>{ if(!e.target.closest(".search")) res.classList.remove("open"); });
+
+// ---------- Seitenleiste
+function renderEngpass(){
+  const cls=CLASSES.peak; const max=Math.max(...D.bottlenecks.map(b=>b.peak_pt));
+  $("#tab-engpass").innerHTML = "<h2>Wo das Netz am dichtesten ist</h2><p class='lead'>Abschnitte mit der höchsten Zugdichte je Gleis in der Spitzenstunde. Klick zoomt auf den Abschnitt.</p>"+
+   D.bottlenecks.slice(0,24).map(b=>"<div class='bench' data-sub='"+b.sub+"'><div><div class='nm'>"+b.label.replace(" - "," ↔ ")+"</div><div class='sub'>"+b.trains+" Züge/Tag · "+b.tracks+" Gleise · "+(b.vmax||"—")+" km/h</div><div class='bar'><i style='width:"+Math.round(100*b.peak_pt/max)+"%'></i></div></div><div class='val'>"+b.peak_pt.toFixed(0)+"<span style='font-size:10px;color:var(--ink3)'> /h·Gl</span></div></div>").join("")+
+   "<p class='note'>Werte: Züge pro Stunde und Gleis in der Spitzenstunde des Referenztags, beide Richtungen zusammengefasst. Abschnitte, deren Gleisangabe im InfraGO-Datensatz unklar ist, sind nicht enthalten.</p>";
+  $("#tab-engpass").querySelectorAll(".bench").forEach(el=>{ el.onclick=()=>{ const p=pieces.find(x=>x.sub===+el.dataset.sub); if(p){ selectSub(p); bboxZoom(p.pts);} }; });
+}
+function renderKnoten(){
+  const max=D.nodes[0].peak;
+  $("#tab-knoten").innerHTML = "<h2>Knoten mit den meisten Zügen</h2><p class='lead'>Ankünfte plus Abfahrten in der Spitzenstunde, dazu die maximale Zahl gleichzeitig stehender Züge.</p>"+
+   D.nodes.slice(0,24).map(n=>"<div class='bench' data-n='"+n.name+"'><div><div class='nm'>"+n.name+"</div><div class='sub'>"+n.dep+" Halte/Tag · bis zu "+n.occ_max+" Züge gleichzeitig · Spitze "+String(n.peak_h).padStart(2,"0")+" Uhr</div><div class='bar'><i style='width:"+Math.round(100*n.peak/max)+"%'></i></div></div><div class='val'>"+n.peak+"<span style='font-size:10px;color:var(--ink3)'> /h</span></div></div>").join("")+
+   "<p class='note'>Nur Bahnhöfe im Netz der DB InfraGO. Halte von Zügen nicht-bundeseigener Bahnen sind nicht enthalten.</p>";
+  $("#tab-knoten").querySelectorAll(".bench").forEach(el=>{ el.onclick=()=>{ const s=stations.find(x=>x.n===el.dataset.n); if(s) selectStation(s); }; });
+}
+function renderVerlauf(){
+  const c=D.curve.running, dep=D.curve.dep; const max=Math.max(...c);
+  const w=360,h=150,pad=28; const x=i=>pad+ (w-2*pad)*i/(c.length-1), y=v=>h-22-(h-40)*v/max;
+  let line="", area="M"+x(0)+","+(h-22);
+  c.forEach((v,i)=>{ line+=(i?"L":"M")+x(i).toFixed(1)+","+y(v).toFixed(1); area+="L"+x(i).toFixed(1)+","+y(v).toFixed(1); });
+  area+="L"+x(c.length-1)+","+(h-22)+"Z";
+  let ticks=""; for(let hh=0;hh<=24;hh+=6){ ticks+="<text class='axis' x='"+x(hh*2)+"' y='"+(h-6)+"' text-anchor='middle'>"+String(hh).padStart(2,"0")+"</text>"; }
+  $("#tab-verlauf").innerHTML = "<h2>Der Tag in Zahlen</h2><p class='lead'>Züge, die gleichzeitig im Netz unterwegs sind (Halbstundenwerte).</p>"+
+   "<svg class='chart' viewBox='0 0 "+w+" "+h+"' preserveAspectRatio='none'><path d='"+area+"' fill='var(--accent-soft)'/><path d='"+line+"' fill='none' stroke='var(--accent)' stroke-width='2'/>"+ticks+"</svg>"+
+   kv([["Spitze", Math.max(...c)+" Züge gleichzeitig"],["Uhrzeit", hhmm(c.indexOf(Math.max(...c))*1800)],["Abfahrten am Tag", dep.reduce((a,b)=>a+b,0).toLocaleString("de-DE")],["Fahrten am Tag", D.meta.trips.toLocaleString("de-DE")],["Zug-km am Tag", (D.meta.train_km_day/1e6).toFixed(2)+" Mio."]])+
+   "<p class='note'>Gezählt werden Fahrten des Sollfahrplans am Referenztag, nicht der tatsächliche Betrieb.</p>";
+}
+function renderWarum(){
+  const top=D.bottlenecks.slice(0,6);
+  const pmin=Math.min.apply(null,top.map(b=>b.peak)), pmax=Math.max.apply(null,top.map(b=>b.peak));
+  const trs=Array.from(new Set(top.map(b=>b.tracks))).sort((a,b)=>a-b);
+  const top3=D.bottlenecks.slice(0,3).map(b=>"<b>"+b.label.replace(" - "," ↔ ")+"</b> ("+b.peak.toFixed(0)+" Züge/h auf "+b.tracks+" Gleisen)").join(", ");
+  let km=0, kmHigh=0, single=0, singleHeavy=0, mixedKm=0, mixedHigh=0;
+  for(let i=0;i<nsub;i++){ const t=subs.trains[i]; if(!t) continue; const k=subs.len[i]/1000; km+=k*t; const pt=subs.peak[i]/subs.tracks[i];
+    if(pt>=20) kmHigh+=k*t; if(subs.tracks[i]===1){ single+=k*t; if(subs.peak[i]>=12) singleHeavy+=k*t; }
+    const fv=subs.fv[i]/t; if(fv>=0.05&&fv<=0.6){ mixedKm+=k*t; if(pt>=15) mixedHigh+=k*t; } }
+  const pct=(a,b)=>Math.round(100*a/b)+" %";
+  $("#tab-warum").innerHTML = "<h2>Warum es eng wird</h2>"+
+   "<div class='big'>"+pct(kmHigh,km)+"</div><div class='cap'>aller Zug-km entfallen auf Abschnitte mit mindestens 20 Zügen pro Stunde und Gleis in der Spitzenstunde.</div>"+
+   "<h3>1. Wenige Gleise, viele Züge</h3><p>Die am stärksten belasteten Abschnitte sind die Stammstrecken der großen Ballungsräume. Spitzenreiter: "+top3+". Auf diesen Abschnitten fahren "+pmin+" bis "+pmax+" Züge pro Stunde auf "+trs[0]+" bis "+trs[trs.length-1]+" Gleisen – beide Richtungen zusammengenommen.</p>"+
+   "<div class='big'>"+Math.round(singleHeavy/single*100)+" %</div><div class='cap'>der Zug-km auf eingleisigen Strecken liegen auf Abschnitten mit mindestens 12 Zügen pro Stunde. Dort bestimmt ein einziges Gegenzugpaar den Takt.</div>"+
+   "<h3>2. Mischverkehr</h3><p>Fernzüge, Regionalzüge und S-Bahnen teilen sich vielerorts dieselben Gleise. Schnelle Züge überholen langsame – jede Überholung kostet Kapazität und überträgt Verspätungen.</p>"+
+   "<div class='big'>"+pct(mixedHigh,mixedKm)+"</div><div class='cap'>der Zug-km im Mischverkehr (5–60 % Fernverkehr) liegen auf Abschnitten mit mindestens 15 Zügen pro Stunde und Gleis.</div>"+
+   "<h3>3. Knoten</h3><p>An großen Knoten treffen alle Ströme zusammen. Die Zahl gleichzeitig stehender Züge zeigt, wie eng es an den Bahnsteigen wird.</p>"+
+   "<p class='note'>Grundlage: Sollfahrplan (gtfs.de, CC BY 4.0) und Streckennetz der DB InfraGO (INSPIRE-WFS, CC BY 4.0). Ohne Echtzeitdaten – Engpässe sind hier strukturell, nicht tagesaktuell.</p>";
+}
+$("#tabs").querySelectorAll("button").forEach(b=>{ b.onclick=()=>{ $("#tabs").querySelectorAll("button").forEach(x=>x.classList.remove("on")); b.classList.add("on"); document.querySelectorAll(".tab").forEach(t=>t.classList.remove("on")); $("#tab-"+b.dataset.tab).classList.add("on"); if(b.dataset.tab==="verspaetung") loadDelays(); }; });
+$("#metric").querySelectorAll("button").forEach(b=>{ b.onclick=()=>{ $("#metric").querySelectorAll("button").forEach(x=>x.classList.remove("on")); b.classList.add("on"); W.metric=b.dataset.m; refreshClasses(); renderLegend(); draw(); }; });
+function renderLegend(){
+  const c=CLASSES[W.metric]; const labels=[];
+  labels.push("< "+c.fmt(c.edges[0]));
+  for(let i=1;i<c.edges.length;i++) labels.push(c.fmt(c.edges[i-1])+"–"+c.fmt(c.edges[i]));
+  labels.push("≥ "+c.fmt(c.edges[c.edges.length-1]));
+  $("#legend").innerHTML = "<b>"+c.label+"</b>"+labels.map((l,i)=>"<div class='row'><span class='sw' style='background:"+CLASSCOLS[W.theme][i+1]+"'></span>"+l+"</div>").join("")+
+    "<div class='row' style='margin-top:9px;gap:4px;flex-wrap:wrap;max-width:250px'>"+["ICE 1","IC 2","EN 3","TGV 4","FEX 5","RE 1","RB 2","S 1"].map(n=>chipHTML(n,"sm")).join("")+"</div>"+
+    "<div class='row' style='margin-top:8px;gap:5px'>"+rtBadge(true)+rtBadge(false)+"<span style='font-size:10.5px'>im Live-Modus</span></div>";
+}
+
+// ---------- Zeit
+const timeEl=$("#time"), clock=$("#clock");
+function setTime(t,nodraw){ W.t=Math.max(0,Math.min(86399,t)); timeEl.value=W.t; clock.textContent=hhmm(W.t); updateActive(); $("#tcount").textContent=active.length.toLocaleString("de-DE")+" Züge unterwegs"; if(!nodraw) draw(); }
+timeEl.addEventListener("input",()=>setTime(+timeEl.value));
+$("#play").onclick=()=>{ W.playing=!W.playing; $("#play").textContent=W.playing?"❚❚":"▶"; };
+$("#now").onclick=()=>{ const d=new Date(); setTime(d.getHours()*3600+d.getMinutes()*60); };
+$("#trains").onchange=e=>{ W.showTrains=e.target.checked; draw(); };
+$("#basemap").onchange=e=>{ W.showMap=e.target.checked; draw(); };
+$("#live").onchange=e=>{ setLive(e.target.checked); };
+
+// ---------- Live-Takt
+setInterval(()=>{ if(!W.live) return; if(W.liveTrip) renderTripDetail(); },1000);
+q.addEventListener("keydown",e=>{ if(e.key!=="Enter") return; const tq=trainQueryOf(q.value); if(tq){ res.classList.remove("open"); openTrainQuery(tq.label); } else { const f=res.querySelector(".res[data-i]"); if(f) f.click(); } });
+
+window.__zug.draw=draw; window.__zug.LV=LV; window.__zug.ANIM=ANIM; window.__zug.BASE=BASE; window.__zug.catSprite=catSprite; window.__zug.drawTrain=drawTrain;
+
+// ---------- Start
+initTheme();
+resize(); window.addEventListener("resize",()=>{resize(); draw();});
+renderLegend(); renderEngpass(); renderKnoten(); renderVerlauf(); renderWarum();
+setTime(27000);
+requestAnimationFrame(animFrame);
+})();
+</script>
+</body>
+</html>
