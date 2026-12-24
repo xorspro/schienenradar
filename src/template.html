@@ -225,8 +225,12 @@ main{position:fixed;inset:0;display:block}
 .tabs::-webkit-scrollbar{display:none}
 .tab,.detail{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .tabs button{position:relative;white-space:nowrap;transition:color .2s}
-.tabs button::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px;background:var(--accent);transform:scaleX(0);transition:transform .28s var(--ease)}
-.tabs button.on::after{transform:scaleX(1)}
+.tabs{position:relative}
+.tabs .uline{position:absolute;left:0;bottom:0;height:2px;width:0;border-radius:2px;background:var(--accent);transition:transform .32s var(--ease),width .32s var(--ease);pointer-events:none}
+.tabs button.on{border-bottom-color:transparent}
+.metric .thumb{position:absolute;top:4px;left:0;height:calc(100% - 8px);width:0;border-radius:9px;background:var(--ink);transition:transform .32s var(--ease),width .32s var(--ease);pointer-events:none}
+.metric button{position:relative;z-index:1}
+.metric button.on{background:transparent}
 .tab.on{animation:tabin .34s var(--ease) both}
 @keyframes tabin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .tab.on .dbar .dt i,.tab.on .bench .bar i{transform-origin:left;animation:grow .8s var(--ease) both}
@@ -250,6 +254,25 @@ main{position:fixed;inset:0;display:block}
 .lbar{width:min(260px,70vw);height:6px;border-radius:6px;background:var(--line-soft);overflow:hidden}
 .lbar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--c2),var(--accent));transform:scaleX(0);transform-origin:left;transition:transform .25s ease-out}
 .lstat{font-size:12.5px;color:var(--ink3);min-height:1.5em;text-align:center;max-width:min(520px,84vw);line-height:1.5}
+.loader.indet .lbar i{width:38%;transition:none;animation:indet 1.1s ease-in-out infinite}
+@keyframes indet{0%{transform:translateX(-100%)}100%{transform:translateX(270%)}}
+.mapwrap{opacity:0;transform:scale(1.025);transition:opacity .7s var(--ease),transform 1.1s var(--ease)}
+.mapwrap.ready{opacity:1;transform:none}
+.tab.on :is(.bench,.kv,.dbar,.note){animation:rise .5s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.tab.on :is(.bench,.kv,.dbar):nth-child(1){animation-delay:0.035s}
+.tab.on :is(.bench,.kv,.dbar):nth-child(2){animation-delay:0.070s}
+.tab.on :is(.bench,.kv,.dbar):nth-child(3){animation-delay:0.105s}
+.tab.on :is(.bench,.kv,.dbar):nth-child(4){animation-delay:0.140s}
+.tab.on :is(.bench,.kv,.dbar):nth-child(5){animation-delay:0.175s}
+.tab.on :is(.bench,.kv,.dbar):nth-child(6){animation-delay:0.210s}
+.tab.on :is(.bench,.kv,.dbar):nth-child(7){animation-delay:0.245s}
+.tab.on :is(.bench,.kv,.dbar):nth-child(8){animation-delay:0.280s}
+.tab.on :is(.bench,.kv,.dbar):nth-child(9){animation-delay:0.315s}
+.tab.on :is(.bench,.kv,.dbar):nth-child(10){animation-delay:0.350s}
+.tab.on :is(.bench,.kv,.dbar):nth-child(11){animation-delay:0.385s}
+.tab.on :is(.bench,.kv,.dbar):nth-child(12){animation-delay:0.420s}
+.legendbtn{display:none}
 @media (min-width:1201px) and (max-width:1400px){.brand h1{display:none}}
 @media (max-width:1200px){
   :root{--panel-w:0px}
@@ -274,9 +297,24 @@ main{position:fixed;inset:0;display:block}
   .metric::-webkit-scrollbar{display:none}
   .metric button{white-space:nowrap;padding:9px 9px;font-size:12px}
   .livestat{top:calc(var(--top-h) + 52px);left:8px;max-width:calc(100vw - 16px)}
-  .followpill{top:calc(var(--top-h) + 8px);right:8px}
+  .followpill{top:calc(var(--top-h) + 60px);right:8px}
+  .sheet-handle{order:0}
+  .detail{order:1;max-height:52%;border-top:0;border-bottom:1px solid var(--line);padding:12px 16px 14px}
+  .detail .x{font-size:22px;padding:4px 8px;margin:-4px -4px 0 0}
+  .tabs{order:2}
+  .tab{order:3;padding:14px 16px 20px}
+  .tab h2{font-size:15px}
+  .tab .lead{font-size:13.5px}
+  .bench .nm{font-size:13.5px}
+  .bench .sub{font-size:12px}
+  .bench{padding:9px 0}
+  .kv{font-size:13.5px;padding:8px 0}
+  .dep{font-size:13.5px;padding:7px 0}
+  .detail h3{font-size:15px}
+  .legendbtn{display:flex;position:absolute;right:8px;bottom:calc(var(--sheet-h) + 60px);width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--glass);color:var(--ink2);align-items:center;justify-content:center;font:600 15px/1 Outfit,system-ui,sans-serif;box-shadow:var(--shadow);z-index:6;padding:0}
+  .legend.open{display:block;left:8px;bottom:calc(var(--sheet-h) + 60px);max-width:calc(100vw - 60px);z-index:7}
 }
-@media (prefers-reduced-motion:reduce){.loader,.panel,.tab.on,.radar i,.radar .sweep,.lbar i,.results.open,.tab.on .dbar .dt i,.tab.on .bench .bar i{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){.loader,.panel,.tab.on,.radar i,.radar .sweep,.lbar i,.results.open,.tab.on .dbar .dt i,.tab.on .bench .bar i,.tab.on :is(.bench,.kv,.dbar,.note),.loader.indet .lbar i{animation:none!important;transition:none!important}.mapwrap{transform:none;transition:none}}
 </style>
 </head>
 <body>
@@ -316,6 +354,7 @@ main{position:fixed;inset:0;display:block}
     <canvas id="base"></canvas>
     <canvas id="map"></canvas>
     <div class="metric" id="metric">
+      <span class="thumb" id="metricThumb"></span>
       <button data-m="peak" class="on">Spitzenstunde je Gleis</button>
       <button data-m="day">Züge/Tag je Gleis</button>
       <button data-m="fv">Fernverkehrsanteil</button>
@@ -324,6 +363,7 @@ main{position:fixed;inset:0;display:block}
     <div class="hint"><span class="m">Ziehen = verschieben · Mausrad = Zoom · Klick = Details</span><span class="t">Finger ziehen = verschieben · zwei Finger = Zoom · Tippen = Details</span></div>
     <div class="followpill" id="followpill"></div>
     <div class="attr">Karte: © OpenStreetMap-Mitwirkende (Kacheln: OpenStreetMap France / openstreetmap.de)</div>
+    <button class="legendbtn" id="legendBtn" aria-label="Legende ein- oder ausblenden">i</button>
     <div class="legend" id="legend"></div>
     <div class="timebar">
       <button id="play">▶</button>
@@ -337,6 +377,7 @@ main{position:fixed;inset:0;display:block}
   <aside class="panel">
     <button class="sheet-handle" id="sheetHandle" aria-label="Bereich vergrößern oder verkleinern"></button>
     <nav class="tabs" id="tabs">
+      <span class="uline" id="tabLine"></span>
       <button data-tab="engpass" class="on">Engpässe</button>
       <button data-tab="knoten">Knoten</button>
       <button data-tab="verspaetung">Verspätung</button>
@@ -521,6 +562,7 @@ function centerOnTrip(){ const c=tripCenter(); if(c){ W.cx=c[0]; W.cy=c[1]; } }
 function flyTo(cx,cy,scale,ms){
   if(RM||!ms){ W.cx=cx; W.cy=cy; if(scale) W.scale=scale; ANIM.vt=null; draw(); return; }
   ANIM.vt={x0:W.cx,y0:W.cy,s0:W.scale,x1:cx,y1:cy,s1:scale||W.scale,t0:0,ms:ms};
+  W.ping={x:cx,y:cy,t0:performance.now()+ms*0.75};
 }
 function animFrame(){
   requestAnimationFrame(animFrame);
@@ -541,6 +583,7 @@ function animFrame(){
   }
   if(W.playing){ W.t=(W.t+dt*0.9)%86400; setTime(W.t,true); dirty=true; }
   if(W.live&&LV.items) dirty=true;
+  if(W.ping){ const e=now-W.ping.t0; if(e>=1300) W.ping=null; else if(e>=0) dirty=true; }
   if(!dirty) return;
   const t0=performance.now(); draw(); const cost=performance.now()-t0;
   ANIM.gap=cost>20?50:33; ANIM.frames=(ANIM.frames||0)+1; ANIM.costSum=(ANIM.costSum||0)+cost;
@@ -620,8 +663,8 @@ const hhmm = (s)=>{const h=Math.floor(s/3600)%24, m=Math.floor(s%3600/60); retur
 
 // ---------- Karte zeichnen
 function resize(){
-  const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio||1, 2);
-  cv.width = Math.round(r.width*dpr); cv.height = Math.round(r.height*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+  const dpr = Math.min(window.devicePixelRatio||1, 2);
+  cv.width = Math.round(cv.clientWidth*dpr); cv.height = Math.round(cv.clientHeight*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
   tcv.width = cv.width; tcv.height = cv.height; tctx.setTransform(dpr,0,0,dpr,0,0);
   fitIfNeeded();
 }
@@ -737,20 +780,22 @@ function draw(){
   const placed=BASE.placed.slice();
   // Zuege (Sollfahrplan) mit Kategorie-Icon
   if(W.showTrains && !(W.live && LV.items && LV.items.length)){
-    const zf=Math.max(1,Math.min(2.2,sc/500));
+    const small=w<700;
+    const zf=Math.max(small?0.72:1,Math.min(2.2,sc/500));
     const lblAll=sc>800, lblFV=sc>260;
     for(const a of active){
       const x=a.x*sc+TX, y=a.y*sc+TY; if(x<-5||x>w+5||y<-5||y>h+5) continue;
       const L=lines[a.tr.li];
       const alpha=(W.sel && W.sel.line!==undefined && W.sel.line!==a.tr.li)?0.25:0.92;
-      drawTrain(x,y,L.ck,L.cl,zf,alpha,placed,alpha>0.5&&(lblAll||(lblFV&&FVCATS.has(L.ck))),FVCATS.has(L.ck)?1:0.85);
+      drawTrain(x,y,L.ck,L.cl,zf,alpha,placed,alpha>0.5&&(lblAll||(lblFV&&FVCATS.has(L.ck))),FVCATS.has(L.ck)?1:(w<700&&sc<200?0.62:0.85));
     }
   }
   // Live-Zuege (Transitous) mit Kategorie-Icon
   if(W.live && LV.items){
     const now=Date.now();
     const fin=RM?1:Math.max(0,Math.min(1,(Date.now()-LV.stamp)/500));
-    const zf=Math.max(1,Math.min(2.2,sc/600));
+    const small=w<700;
+    const zf=Math.max(small?0.78:1,Math.min(2.2,sc/600));
     const lblAll=sc>900, lblFV=sc>220;
     for(const o of LV.items){
       const p=liveItemPos(o,now); const x=p[0]*sc+TX, y=p[1]*sc+TY; o.sx=x; o.sy=y;
@@ -769,6 +814,12 @@ function draw(){
     ctx.beginPath(); ctx.arc(x,y,6,0,6.2832); ctx.fillStyle="#f43f5e"; ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle=PAL[W.theme].ring; ctx.stroke();
     const sp=catSprite(catOf(W.liveTrip.name).key,W.liveTrip.name,W.liveTrip.anyRT?1:0), zf=1.25;
     ctx.drawImage(sp.c,x+10,y-sp.h*zf/2-sp.pad*zf,sp.w*zf,(sp.h+2*sp.pad)*zf);
+  }
+  // Zielping: macht nach einem Kameraschwenk sichtbar, wo das Ziel liegt
+  if(W.ping&&!RM){
+    const e=performance.now()-W.ping.t0;
+    if(e>=0&&e<1300){ const p=toScreen(W.ping.x,W.ping.y), q=(e/1300*1.6)%1;
+      for(let k=0;k<2;k++){ const uu=(q+k*0.5)%1; ctx.beginPath(); ctx.arc(p[0],p[1],10+uu*44,0,6.2832); ctx.strokeStyle="rgba(244,63,94,"+(0.6*(1-uu)).toFixed(3)+")"; ctx.lineWidth=2.5; ctx.stroke(); } }
   }
 }
 
@@ -858,7 +909,7 @@ function selectSub(p){
   draw();
 }
 function kv(rows){ return "<div>"+rows.map(r=>"<div class='kv'><span>"+r[0]+"</span><span>"+r[1]+"</span></div>").join("")+"</div>"; }
-function showDetail(html){ const d=$("#detail"); d.innerHTML="<button class='x' id='closeDetail'>×</button>"+html; d.style.display="block"; $("#closeDetail").onclick=()=>{ if(d.querySelector(".tripview")){ W.liveTrip=null; W.follow=false; updateFollowUI(); } d.style.display="none"; W.sel=null; draw(); }; }
+function showDetail(html){ const d=$("#detail"); d.innerHTML="<button class='x' id='closeDetail'>×</button>"+html; d.style.display="block"; d.scrollTop=0; if(window.__sheet) window.__sheet.open("half"); $("#closeDetail").onclick=()=>{ if(d.querySelector(".tripview")){ W.liveTrip=null; W.follow=false; updateFollowUI(); } d.style.display="none"; W.sel=null; draw(); }; }
 function selectStation(s){
   W.liveTrip=null; W.follow=false; updateFollowUI(); W.sel={station:s.i};
   zoomTo(s.lo,s.la,Math.max(W.scale,120));
@@ -1471,8 +1522,11 @@ function renderWarum(){
    "<h3>3. Knoten</h3><p>An großen Knoten treffen alle Ströme zusammen. Die Zahl gleichzeitig stehender Züge zeigt, wie eng es an den Bahnsteigen wird.</p>"+
    "<p class='note'>Grundlage: Sollfahrplan (gtfs.de, CC BY 4.0) und Streckennetz der DB InfraGO (INSPIRE-WFS, CC BY 4.0). Ohne Echtzeitdaten – Engpässe sind hier strukturell, nicht tagesaktuell.</p>";
 }
-$("#tabs").querySelectorAll("button").forEach(b=>{ b.onclick=()=>{ $("#tabs").querySelectorAll("button").forEach(x=>x.classList.remove("on")); b.classList.add("on"); document.querySelectorAll(".tab").forEach(t=>t.classList.remove("on")); $("#tab-"+b.dataset.tab).classList.add("on"); if(b.dataset.tab==="verspaetung") loadDelays(); }; });
-$("#metric").querySelectorAll("button").forEach(b=>{ b.onclick=()=>{ $("#metric").querySelectorAll("button").forEach(x=>x.classList.remove("on")); b.classList.add("on"); W.metric=b.dataset.m; refreshClasses(); renderLegend(); draw(); }; });
+function placeThumb(box,sel,thumb){ const b=$(box), t=$(thumb); if(!b||!t) return; const a=b.querySelector(sel); if(!a){ t.style.width="0px"; return; } t.style.width=a.offsetWidth+"px"; t.style.transform="translateX("+a.offsetLeft+"px)"; }
+function syncThumbs(){ placeThumb("#metric","button.on","#metricThumb"); placeThumb("#tabs","button.on","#tabLine"); }
+{ const lb=$("#legendBtn"); if(lb) lb.onclick=()=>{ const l=$("#legend"); if(l) l.classList.toggle("open"); }; }
+$("#tabs").querySelectorAll("button").forEach(b=>{ b.onclick=()=>{ $("#tabs").querySelectorAll("button").forEach(x=>x.classList.remove("on")); b.classList.add("on"); document.querySelectorAll(".tab").forEach(t=>t.classList.remove("on")); $("#tab-"+b.dataset.tab).classList.add("on"); if(b.dataset.tab==="verspaetung") loadDelays(); syncThumbs(); }; });
+$("#metric").querySelectorAll("button").forEach(b=>{ b.onclick=()=>{ $("#metric").querySelectorAll("button").forEach(x=>x.classList.remove("on")); b.classList.add("on"); W.metric=b.dataset.m; refreshClasses(); renderLegend(); draw(); syncThumbs(); }; });
 function renderLegend(){
   const c=CLASSES[W.metric]; const labels=[];
   labels.push("< "+c.fmt(c.edges[0]));
@@ -1520,12 +1574,15 @@ window.__zug.draw=draw; window.__zug.LV=LV; window.__zug.ANIM=ANIM; window.__zug
   if(window.ResizeObserver&&topbar) new ResizeObserver(setTop).observe(topbar);
   if(mq.addEventListener) mq.addEventListener("change",sync); else if(mq.addListener) mq.addListener(sync);
   window.addEventListener("resize",sync); sync();
+  window.__sheet={open:setState,peek:()=>setState("peek"),state:()=>SH.state};
 })();
 
 // ---------- Start
 initTheme();
-resize(); window.addEventListener("resize",()=>{resize(); draw();});
+{ const mw=$(".mapwrap"); if(mw) mw.classList.add("ready"); }
+resize(); window.addEventListener("resize",()=>{resize(); draw(); syncThumbs();});
 renderLegend(); renderEngpass(); renderKnoten(); renderVerlauf(); renderWarum();
+syncThumbs(); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(syncThumbs);
 setTime(27000);
 requestAnimationFrame(animFrame);
 } // Ende boot
@@ -1545,13 +1602,16 @@ requestAnimationFrame(animFrame);
     } else {
       const res=await fetch(DATA_URL);
       if(!res.ok) throw new Error("HTTP "+res.status);
-      const total=+res.headers.get("content-length")||0;
+      const enc=res.headers.get("content-encoding");
+      const total=enc?0:(+res.headers.get("content-length")||0);
       let txt;
-      if(res.body&&total>0&&window.ReadableStream){
+      if(res.body&&window.ReadableStream){
+        if(!total&&ld) ld.classList.add("indet");
         const rd=res.body.getReader(), chunks=[]; let got=0;
-        for(;;){ const r=await rd.read(); if(r.done) break; chunks.push(r.value); got+=r.value.length; setP(got/total,"Lade Daten … "+(got/1048576).toFixed(1)+" von "+(total/1048576).toFixed(1)+" MB"); }
+        for(;;){ const r=await rd.read(); if(r.done) break; chunks.push(r.value); got+=r.value.length; setP(total?got/total:0.35, total?("Lade Daten … "+(got/1048576).toFixed(1)+" von "+(total/1048576).toFixed(1)+" MB"):"Lade Daten … "+(got/1048576).toFixed(1)+" MB"); }
         const all=new Uint8Array(got); let off=0; for(const c of chunks){ all.set(c,off); off+=c.length; }
         txt=new TextDecoder("utf-8").decode(all);
+        if(ld) ld.classList.remove("indet");
       } else { setP(0.4,"Lade Daten …"); txt=await res.text(); }
       setP(0.92,"Daten werden aufbereitet …"); await tick();
       D=JSON.parse(txt);
