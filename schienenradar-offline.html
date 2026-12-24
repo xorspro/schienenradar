@@ -276,20 +276,18 @@ main{position:fixed;inset:0;display:block}
 @media (min-width:1201px) and (max-width:1400px){.brand h1{display:none}}
 @media (max-width:1200px){
   :root{--panel-w:0px}
-  /* Handy: nur zwei kleine Symbole ueber der Karte, die Suche klappt erst beim Antippen auf */
-  .topbar{top:8px;left:8px;right:8px;flex-wrap:wrap;gap:8px;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  /* Handy: schlankes Suchfeld oben mittig, darunter der Filter als einzelnes Symbol */
+  .topbar{top:8px;left:8px;right:8px;flex-wrap:wrap;justify-content:center;gap:8px;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
   .brand{display:none}
-  .search{order:1;flex:0 0 auto;width:40px;height:40px;min-width:0}
-  .search .ico{left:12px;color:var(--ink2);z-index:2}
-  .search input{width:40px;height:40px;padding:0;border-radius:20px;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:var(--shadow);color:transparent;font-size:16px;cursor:pointer;transition:width .25s var(--ease)}
-  .search input::placeholder{color:transparent}
-  .search:focus-within{flex:1 1 auto;width:auto}
-  .search:focus-within input{width:100%;padding:0 14px 0 38px;color:var(--ink);cursor:text}
-  .search:focus-within input::placeholder{color:var(--ink3)}
-  #theme{order:2;margin-left:auto;width:40px;height:40px;border-radius:50%;background:var(--glass);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:var(--shadow)}
-  .controls{order:3;flex:1 1 100%;margin-left:0;gap:8px;overflow:visible;padding:0}
+  .search{order:1;flex:0 1 auto;width:min(72vw,300px);height:38px;min-width:0;max-width:none}
+  .search .ico{left:12px;color:var(--ink3);z-index:2}
+  .search input{width:100%;height:38px;padding:0 14px 0 36px;border-radius:19px;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:none;color:var(--ink);font-size:16px;cursor:text}
+  .search input::placeholder{color:var(--ink3)}
+  .results{left:50%;right:auto;width:min(92vw,420px);margin-left:calc(min(92vw,420px) / -2)}
+  #theme{order:2;position:absolute;right:0;top:0;margin:0;width:38px;height:38px;border-radius:50%;background:var(--glass);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:var(--shadow)}
+  .controls{order:3;flex:1 1 100%;margin-left:0;justify-content:center;gap:8px;overflow:visible;padding:0}
   .controls .switch{display:none}
-  .chipbtn{width:40px;height:40px;padding:0;justify-content:center;border-radius:50%;background:var(--glass);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:var(--shadow)}
+  .chipbtn{width:38px;height:38px;padding:0;justify-content:center;border-radius:50%;background:var(--glass);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:var(--shadow)}
   .chipbtn span{display:none}
   .chipbtn svg{width:17px;height:17px}
   .metric,.livestat{display:none!important}
@@ -1826,6 +1824,7 @@ initTheme();
 resize(); window.addEventListener("resize",()=>{resize(); draw(); syncThumbs();});
 renderLegend(); renderEngpass(); renderKnoten(); renderVerlauf(); renderWarum();
 syncThumbs(); syncFilterUI(); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(syncThumbs);
+{ const qq=$("#q"); if(qq&&window.matchMedia&&window.matchMedia("(max-width:1200px)").matches) qq.placeholder="Bahnhof, Linie oder Zug"; }
 setTime(27000);
 // Live ist die Voreinstellung; eine bewusste Abwahl bleibt gespeichert
 { let pref=null; try{ pref=localStorage.getItem("zuganalyse-live"); }catch(e){} setLive(pref===null?true:pref==="1"); }
