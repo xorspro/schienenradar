@@ -1783,15 +1783,16 @@ window.__zug.draw=draw; window.__zug.LV=LV; window.__zug.ANIM=ANIM; window.__zug
   const PEEK=44;
   const heights=()=>{ const vh=window.innerHeight, th=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--top-h"))||0; return {peek:PEEK, half:Math.round(vh*0.52), full:Math.max(Math.round(vh*0.6), Math.round(vh-th-10))}; };
   const apply=(h,anim)=>{ SH.h=h; panel.classList.toggle("dragging",!anim); panel.setAttribute("data-state",SH.state); panel.style.setProperty("--sheet-h",h+"px"); document.documentElement.style.setProperty("--sheet-h",h+"px"); };
-  const setState=(s)=>{ SH.state=s; apply(heights()[s],true); };
+  const setState=(s)=>{ SH.state=s; if(s!=="peek") SH.last=s; apply(heights()[s],true); };
   const setTop=()=>{ if(topbar) document.documentElement.style.setProperty("--top-h",Math.round(topbar.getBoundingClientRect().bottom)+"px"); };
   const sync=()=>{ if(mq.matches){ setState(SH.state); } else { panel.classList.remove("dragging"); panel.style.removeProperty("--sheet-h"); document.documentElement.style.setProperty("--sheet-h","0px"); } setTop(); };
   if(handle){
     handle.addEventListener("pointerdown",e=>{ if(!mq.matches) return; try{ handle.setPointerCapture(e.pointerId); }catch(_){} SH.drag={y:e.clientY,h:SH.h}; SH.moved=false; panel.classList.add("dragging"); });
-    handle.addEventListener("pointermove",e=>{ if(!SH.drag) return; const d=SH.drag.y-e.clientY; if(Math.abs(d)>4) SH.moved=true; const H=heights(); apply(Math.max(H.peek,Math.min(H.full,SH.drag.h+d)),false); });
+    window.addEventListener("pointermove",e=>{ if(!SH.drag) return; const d=SH.drag.y-e.clientY; if(Math.abs(d)>4) SH.moved=true; const H=heights(); apply(Math.max(H.peek,Math.min(H.full,SH.drag.h+d)),false); });
     const end=()=>{ if(!SH.drag) return; SH.drag=null; const H=heights(), d=Math.abs(SH.h-H.peek), m=Math.abs(SH.h-H.half), f=Math.abs(SH.h-H.full); setState(d<=m&&d<=f?"peek":m<=f?"half":"full"); if(SH.moved){ SH.ignoreClick=true; setTimeout(()=>{SH.ignoreClick=false;},350); } };
-    handle.addEventListener("pointerup",end); handle.addEventListener("pointercancel",end);
-    handle.addEventListener("click",()=>{ if(!mq.matches||SH.ignoreClick) return; setState(SH.state==="peek"?"half":SH.state==="half"?"full":"peek"); });
+    window.addEventListener("pointerup",end); window.addEventListener("pointercancel",end);
+    // Tipp schaltet um: offen -> eingeklappt, eingeklappt -> wieder die zuletzt geoeffnete Stufe
+    handle.addEventListener("click",()=>{ if(!mq.matches||SH.ignoreClick) return; setState(SH.state==="peek"?(SH.last||"half"):"peek"); });
   }
   if(tabs) tabs.addEventListener("click",e=>{ if(mq.matches&&SH.state==="peek"&&e.target.closest("button")) setState("half"); });
   if(window.ResizeObserver&&topbar) new ResizeObserver(setTop).observe(topbar);
