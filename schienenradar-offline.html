@@ -634,7 +634,7 @@ function drawTrain(x,y,key,label,zf,alpha,placed,withLabel,rd,rt){
   ctx.lineWidth=1.6; ctx.strokeStyle=PAL[W.theme].ring; ctx.stroke();
   ctx.globalAlpha=1;
   if(!withLabel) return;
-  const sz=Math.min(zf,1.6);
+  const sz=zf;
   const sp=catSprite(key,label,rt); const sw=sp.w*sz, sh=sp.h*sz;
   const bx=x+6*zf, by=y-sh/2, box=[bx,by,bx+sw,by+sh];
   for(const b of placed){ if(!(box[2]<b[0]||box[0]>b[2]||box[3]<b[1]||box[1]>b[3])) return; }
@@ -813,31 +813,37 @@ function drawStatic(T,w,h){
     for(let i=1;i<pts.length;i++) bctx.lineTo(pts[i][0]*sc+TX, pts[i][1]*sc+TY);
     bctx.strokeStyle=PAL[W.theme].sel; bctx.lineWidth=Math.max(2.5,lw*1.8); bctx.stroke();
   }
-  // Bahnhoefe
+}
+
+// Bahnhoefe und ihre Namen: werden in jedem Bild neu gezeichnet, damit sie beim Zoomen und Ziehen
+// gleich gross und scharf bleiben (die Netzebene darf waehrend einer Geste gleiten)
+function drawStations(T,w,h){
+  const sc=T[2], TX=T[0], TY=T[1];
   const maxP = stationsWithStats.length? stationsWithStats[0].p : 1;
+  ctx.lineWidth=1.4;
   for(const s of stationsWithStats.slice(0,600)){
     const x=s.x*sc+TX, y=s.y*sc+TY; if(x<-20||x>w+20||y<-20||y>h+20) continue;
-    const r = Math.max(2, Math.min(9, 2+ 6*Math.sqrt(s.p/maxP)));
-    bctx.beginPath(); bctx.arc(x,y,r,0,6.2832);
+    const r = Math.max(2, Math.min(7.5, 2+ 6*Math.sqrt(s.p/maxP)));
+    ctx.beginPath(); ctx.arc(x,y,r,0,6.2832);
     const isSel = s.i===(W.sel&&W.sel.station);
-    bctx.fillStyle = isSel ? PAL[W.theme].stSel : PAL[W.theme].stFill; bctx.fill();
-    bctx.lineWidth=1.4; bctx.strokeStyle = isSel ? PAL[W.theme].stSelStroke : PAL[W.theme].stStroke; bctx.stroke();
+    ctx.fillStyle = isSel ? PAL[W.theme].stSel : PAL[W.theme].stFill; ctx.fill();
+    ctx.strokeStyle = isSel ? PAL[W.theme].stSelStroke : PAL[W.theme].stStroke; ctx.stroke();
   }
-  bctx.font="500 11px Outfit, sans-serif"; bctx.textBaseline="middle";
+  ctx.font="500 11px Outfit, sans-serif"; ctx.textBaseline="middle";
   const labelN = sc>140 ? 90 : sc>70 ? 45 : 26;
   const placed=[];
   for(const s of stationsWithStats.slice(0,labelN)){
     const x=s.x*sc+TX, y=s.y*sc+TY; if(x<0||x>w||y<0||y>h) continue;
     const txt=s.n.replace(/^S\+U /,"").replace(/ Bhf$/,"");
-    const tw=bctx.measureText(txt).width;
+    const tw=ctx.measureText(txt).width;
     const box=[x+6,y-9,x+14+tw,y+9];
     let hit=false; for(const b of placed){ if(!(box[2]<b[0]||box[0]>b[2]||box[3]<b[1]||box[1]>b[3])){ hit=true; break; } }
     if(hit) continue;
     placed.push(box);
-    bctx.lineWidth=3; bctx.strokeStyle=PAL[W.theme].halo; bctx.strokeText(txt, x+9, y);
-    bctx.fillStyle=PAL[W.theme].ink; bctx.fillText(txt, x+9, y);
+    ctx.lineWidth=3; ctx.strokeStyle=PAL[W.theme].halo; ctx.strokeText(txt, x+9, y);
+    ctx.fillStyle=PAL[W.theme].ink; ctx.fillText(txt, x+9, y);
   }
-  BASE.placed=placed;
+  return placed;
 }
 function drawTrail(o,x,y,sc,TX,TY,zf,now){
   const it=o.it, dur=Math.max(it.arr-it.dep,1);
@@ -884,12 +890,12 @@ function draw(){
   }
   if(BASE.tilesDirty){ BASE.tilesDirty=false; if(W.showMap) drawTiles(w,h,!!ANIM.vt); else tctx.clearRect(0,0,w,h); }
   ctx.clearRect(0,0,w,h);
-  const placed=BASE.placed.slice();
+  const placed=drawStations(T,w,h);
   // Zuege (Sollfahrplan): filtern, begrenzen, bei vielen Zuegen als kleine Punkte
   let visN=0, totN=0, visRT=0;
   if(W.showTrains && !(W.live && LV.items && LV.items.length)){
     const small=w<700;
-    const zf=Math.max(small?0.6:1,Math.min(2.2,sc/500));
+    const zf=small?0.8:1;
     const lblAll=sc>800, lblFV=sc>260;
     const vis=[];
     for(const a of active){
@@ -912,7 +918,7 @@ function draw(){
     const now=Date.now();
     const fin=RM?1:Math.max(0,Math.min(1,(Date.now()-LV.stamp)/500));
     const small=w<700;
-    const zf=Math.max(small?0.55:1,Math.min(2.2,sc/600));
+    const zf=small?0.8:1;
     const lblAll=sc>900, lblFV=sc>220;
     const vis=[];
     for(const o of LV.items){
