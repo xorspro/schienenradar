@@ -15,6 +15,9 @@ Doppelklick auf `index.html` genügt.
   Kennzeichen: grün **LIVE** (Echtzeitdaten vorhanden) oder grau **OFFLINE** (Position nur nach Fahrplan).
 - **Suche:** Bahnhof, Linie oder Zugnummer wie „ICE 597“. Der Treffer zeigt den Zielbahnhof, ein Klick
   öffnet den Fahrtverlauf mit allen Halten, Soll- und Ist-Zeiten.
+- **Bahnhof:** Ein Klick auf einen Bahnhof öffnet die Abfahrtstafel der nächsten Stunden, nach Gleis
+  sortiert, mit Ziel, Zugnummer und Verspätung. Ein Tipp auf einen Zug zeigt dessen Fahrtverlauf.
+  Die Tafel nutzt die Live-Schnittstelle; ohne sie bleibt der Sollfahrplan des Referenztags.
 - **Folgemodus:** Die Karte bleibt auf dem gewählten Zug, bis man selbst zoomt oder verschiebt.
 - **Verspätung:** Tagesdurchschnitt, Anteile pünktlich / ab 5 / ab 15 Minuten, Verteilung, Verlauf je
   Stunde, Durchschnitt nach Gattung und die Liste der aktuell am stärksten verspäteten Züge.
