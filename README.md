@@ -25,8 +25,12 @@ Doppelklick auf `index.html` genügt.
 
 ## Starten
 
-- **Lokal:** `index.html` im Browser öffnen (Doppelklick). Die Live-Daten kommen aus dem Internet;
-  ohne Verbindung zeigt die Seite den Sollfahrplan des Referenztags.
+- **Ohne Server:** `schienenradar-offline.html` im Browser öffnen (Doppelklick). Diese Datei enthält
+  die Daten eingebettet. Die Live-Daten kommen aus dem Internet; ohne Verbindung zeigt die Seite den
+  Sollfahrplan des Referenztags.
+- **Mit Server:** `index.html` ist die schlanke Online-Variante (rund 110 kB) und lädt die Daten aus
+  `src/data.json` mit Fortschrittsanzeige nach. Dafür genügt ein beliebiger statischer Webserver,
+  zum Beispiel `python3 -m http.server` im Repo-Ordner.
 - **GitHub Pages:** `index.html` liegt im Repo-Root. Pages mit dem Branch `main` und dem Ordner `/`
   aktivieren, fertig.
 
@@ -62,11 +66,12 @@ Die Namensnennung steht zusätzlich unten rechts in der Seite.
 
 ## Aufbau des Repos
 
-    index.html            fertige Seite (Daten inline, 10,5 MB)
-    src/template.html     Quelle der Seite
-    src/data.json         aufbereitete Daten
-    scripts/build_page.py baut index.html aus src/
-    LICENSE               MIT
+    index.html                 fertige Seite für den Betrieb am Webserver (lädt die Daten nach)
+    schienenradar-offline.html fertige Seite mit eingebetteten Daten (Doppelklick, 10,5 MB)
+    src/template.html          Quelle der Seite
+    src/data.json              aufbereitete Daten (10,4 MB), werden von index.html abgerufen
+    scripts/build_page.py      baut beide HTML-Dateien aus src/
+    LICENSE                    MIT
 
 Neu bauen:
 

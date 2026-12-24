@@ -2,11 +2,15 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0f14" media="(prefers-color-scheme: dark)">
+<script>(function(){try{var t=localStorage.getItem("zuganalyse-theme");if(t!=="dark"&&t!=="light")t=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 <title>Schienenradar – Live-Karte, Verspätungen und Engpässe im deutschen Schienennetz</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"></noscript>
 <style>
 :root{
   --bg:#fafafa; --card:#ffffff; --line:#e7e5e4; --line-soft:#f1efee;
@@ -191,9 +195,97 @@ svg.chart{width:100%;height:150px;display:block}
 .rt.off{background:#94a3b8;color:#fff}
 [data-theme="dark"] .rt.on{background:#22c55e;color:#052e16}
 [data-theme="dark"] .rt.off{background:#475569;color:#e2e8f0}
+/* ---------- Layout 2026: Vollbild-Karte, schwebende Leisten, Bottom-Sheet, Loader, Bewegung */
+:root{--panel-w:404px;--sheet-h:0px;--top-h:76px;--ease:cubic-bezier(.22,1,.36,1)}
+html,body{height:100%}
+body{min-height:0;height:100dvh;overflow:hidden;overscroll-behavior:none}
+main{position:fixed;inset:0;display:block}
+.mapwrap{position:absolute;inset:0;min-height:0;height:auto}
+#map{touch-action:none;-webkit-tap-highlight-color:transparent}
+.mapwrap::after{content:"";position:absolute;left:0;right:0;top:0;height:120px;background:linear-gradient(180deg,rgba(15,23,42,.12),rgba(15,23,42,0));pointer-events:none;z-index:4}
+[data-theme="dark"] .mapwrap::after{background:linear-gradient(180deg,rgba(0,0,0,.38),rgba(0,0,0,0))}
+.topbar{position:absolute;top:12px;left:12px;right:calc(var(--panel-w) + 24px);z-index:30;flex-wrap:nowrap;gap:14px;padding:7px 9px 7px 14px;border:1px solid var(--line);border-radius:18px;background:var(--glass);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:var(--shadow)}
+.brand{min-width:0;flex:none;gap:10px}
+.brand p{display:none}
+.brand h1{font-size:17px;white-space:nowrap}
+.search{min-width:0;max-width:none}
+.controls{gap:12px}
+.panel{position:absolute;top:12px;right:12px;bottom:12px;width:var(--panel-w);max-height:none;border:1px solid var(--line);border-radius:20px;background:var(--card);box-shadow:var(--shadow);z-index:25}
+.sheet-handle{display:none}
+.metric{top:calc(var(--top-h) + 12px);left:12px}
+.livestat{top:calc(var(--top-h) + 54px);left:12px}
+.hint{top:calc(var(--top-h) + 12px);right:calc(var(--panel-w) + 24px)}
+.followpill{top:calc(var(--top-h) + 50px);right:calc(var(--panel-w) + 24px)}
+.timebar{left:12px;right:calc(var(--panel-w) + 24px);bottom:12px}
+.legend{left:12px;bottom:72px}
+.attr{right:calc(var(--panel-w) + 24px);bottom:72px}
+.hint .t{display:none}
+@media (hover:none){.hint .m{display:none}.hint .t{display:inline}}
+.tabs{gap:0;padding:10px 10px 0;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab,.detail{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.tabs button{position:relative;white-space:nowrap;transition:color .2s}
+.tabs button::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px;background:var(--accent);transform:scaleX(0);transition:transform .28s var(--ease)}
+.tabs button.on::after{transform:scaleX(1)}
+.tab.on{animation:tabin .34s var(--ease) both}
+@keyframes tabin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.tab.on .dbar .dt i,.tab.on .bench .bar i{transform-origin:left;animation:grow .8s var(--ease) both}
+@keyframes grow{from{transform:scaleX(0)}}
+.timebar button,.iconbtn,.metric button,.actrow button,.switch input{transition:transform .12s var(--ease),background .15s,color .15s,border-color .15s}
+.timebar button:active,.iconbtn:active,.metric button:active,.actrow button:active{transform:scale(.95)}
+.results{top:calc(100% + 10px);border-radius:14px}
+.results.open{animation:drop .22s var(--ease) both}
+@keyframes drop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.loader{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:var(--bg);transition:opacity .6s var(--ease),visibility .6s}
+.loader.done{opacity:0;visibility:hidden;pointer-events:none}
+.loader.error .lbar,.loader.error .radar{display:none}
+.radar{position:relative;width:96px;height:96px;border-radius:50%;border:2px solid var(--line);background:radial-gradient(circle,var(--accent-soft),transparent 70%)}
+.radar i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent);opacity:0;animation:ring 2.4s var(--ease) infinite}
+.radar i:nth-child(2){animation-delay:.8s}
+.radar i:nth-child(3){animation-delay:1.6s}
+.radar .sweep{position:absolute;inset:5px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 72%,rgba(244,63,94,.5) 100%);animation:spin 1.8s linear infinite}
+@keyframes ring{0%{transform:scale(.2);opacity:.9}100%{transform:scale(1.12);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ltitle{font-size:21px;font-weight:600;letter-spacing:-.01em}
+.lbar{width:min(260px,70vw);height:6px;border-radius:6px;background:var(--line-soft);overflow:hidden}
+.lbar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--c2),var(--accent));transform:scaleX(0);transform-origin:left;transition:transform .25s ease-out}
+.lstat{font-size:12.5px;color:var(--ink3);min-height:1.5em;text-align:center;max-width:min(520px,84vw);line-height:1.5}
+@media (min-width:1201px) and (max-width:1400px){.brand h1{display:none}}
+@media (max-width:1200px){
+  :root{--panel-w:0px}
+  .topbar{top:8px;left:8px;right:8px;flex-wrap:wrap;gap:8px;padding:8px;border-radius:16px}
+  .brand{order:1}
+  .brand h1{display:none}
+  .search{order:2;flex:1 1 0;min-width:0}
+  #theme{order:3}
+  .search input{font-size:16px;padding:11px 14px 11px 38px}
+  .controls{order:4;flex:1 1 100%;margin-left:0;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:1px}
+  .controls::-webkit-scrollbar{display:none}
+  .switch{flex:none;padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:12px;white-space:nowrap}
+  .panel{position:fixed;top:auto;left:0;right:0;bottom:0;width:auto;height:88dvh;max-height:88dvh;border-width:1px 0 0;border-radius:22px 22px 0 0;transform:translateY(calc(100% - var(--sheet-h)));transition:transform .4s var(--ease);will-change:transform;padding-bottom:env(safe-area-inset-bottom)}
+  .panel.dragging{transition:none}
+  .sheet-handle{display:flex;align-items:center;justify-content:center;flex:none;width:100%;height:30px;padding:0;border:0;background:transparent;cursor:grab;touch-action:none}
+  .sheet-handle::before{content:"";width:44px;height:5px;border-radius:5px;background:var(--line);margin-top:10px}
+  .tabs{padding-top:0}
+  .tabs button{padding:10px 10px}
+  .timebar{left:8px;right:8px;bottom:calc(var(--sheet-h) + 8px);padding:7px 10px;gap:8px}
+  .tcount,.legend,.attr,.hint{display:none}
+  .metric{top:calc(var(--top-h) + 8px);left:8px;max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none}
+  .metric::-webkit-scrollbar{display:none}
+  .metric button{white-space:nowrap;padding:9px 9px;font-size:12px}
+  .livestat{top:calc(var(--top-h) + 52px);left:8px;max-width:calc(100vw - 16px)}
+  .followpill{top:calc(var(--top-h) + 8px);right:8px}
+}
+@media (prefers-reduced-motion:reduce){.loader,.panel,.tab.on,.radar i,.radar .sweep,.lbar i,.results.open,.tab.on .dbar .dt i,.tab.on .bench .bar i{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div id="loader" class="loader" role="status" aria-live="polite">
+  <div class="radar"><i></i><i></i><i></i><span class="sweep"></span></div>
+  <div class="ltitle">Schienenradar</div>
+  <div class="lbar"><i id="lfill"></i></div>
+  <div class="lstat" id="lstat">Lade Daten …</div>
+</div>
 <header class="topbar">
   <div class="brand">
     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 18l-2 3M16 18l2 3"/><circle cx="8.5" cy="14.5" r="1"/><circle cx="15.5" cy="14.5" r="1"/></svg>
@@ -212,11 +304,11 @@ svg.chart{width:100%;height:150px;display:block}
     <label class="switch"><input type="checkbox" id="trains" checked><span>Züge zeigen</span></label>
     <label class="switch"><input type="checkbox" id="live"><span>Live-Daten</span></label>
     <label class="switch"><input type="checkbox" id="basemap" checked><span>Karte</span></label>
-    <button class="iconbtn" id="theme" title="Hell/Dunkel umschalten" aria-label="Hell/Dunkel umschalten">
+  </div>
+  <button class="iconbtn" id="theme" title="Hell/Dunkel umschalten" aria-label="Hell/Dunkel umschalten">
       <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
       <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-    </button>
-  </div>
+  </button>
 </header>
 <main>
   <section class="mapwrap">
@@ -229,7 +321,7 @@ svg.chart{width:100%;height:150px;display:block}
       <button data-m="fv">Fernverkehrsanteil</button>
     </div>
     <div class="livestat" id="livestat" style="display:none"></div>
-    <div class="hint">Ziehen = verschieben · Mausrad = Zoom · Klick = Details</div>
+    <div class="hint"><span class="m">Ziehen = verschieben · Mausrad = Zoom · Klick = Details</span><span class="t">Finger ziehen = verschieben · zwei Finger = Zoom · Tippen = Details</span></div>
     <div class="followpill" id="followpill"></div>
     <div class="attr">Karte: © OpenStreetMap-Mitwirkende (Kacheln: OpenStreetMap France / openstreetmap.de)</div>
     <div class="legend" id="legend"></div>
@@ -243,6 +335,7 @@ svg.chart{width:100%;height:150px;display:block}
     <div id="tooltip"></div>
   </section>
   <aside class="panel">
+    <button class="sheet-handle" id="sheetHandle" aria-label="Bereich vergrößern oder verkleinern"></button>
     <nav class="tabs" id="tabs">
       <button data-tab="engpass" class="on">Engpässe</button>
       <button data-tab="knoten">Knoten</button>
@@ -258,12 +351,13 @@ svg.chart{width:100%;height:150px;display:block}
     <div class="detail" id="detail" style="display:none"></div>
   </aside>
 </main>
-<script>window.DATA=/*__DATA__*/;</script>
+<script id="inline-data" type="application/json">/*__DATA__*/</script>
 <script>
 (function(){
 "use strict";
-const D = window.DATA;
 const $ = (s)=>document.querySelector(s);
+const DATA_URL = "src/data.json?v=" + "/*__DATA_VERSION__*/";
+function boot(D){
 const cv = $("#map"), ctx = cv.getContext("2d");
 const tcv = $("#tiles"), tctx = tcv.getContext("2d");
 const W = {cx:10.3, cy:51.1, scale:60, metric:"peak", sel:null, hover:null, t:27000, playing:false, live:false, showTrains:true, showMap:true, follow:false, theme:"light"};
@@ -621,7 +715,23 @@ function draw(){
   const w=cv.clientWidth, h=cv.clientHeight;
   const T=viewT(), sc=T[2], TX=T[0], TY=T[1];
   const key=baseKey();
-  if(key!==BASE.key){ BASE.key=key; drawStatic(T,w,h); BASE.tilesDirty=true; }
+  if(key!==BASE.key){
+    BASE.key=key;
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    if((W.interacting||ANIM.vt) && BASE.lastT && BASE.snapW===cv.width && BASE.snapH===cv.height){
+      // Gleiten: vorhandene Ebene transformieren, scharf nachgezeichnet wird nach der Geste
+      const o=BASE.lastT, r=sc/o[2];
+      bctx.setTransform(1,0,0,1,0,0); bctx.clearRect(0,0,bcv.width,bcv.height);
+      bctx.drawImage(BASE.snap,(TX-o[0]*r)*dpr,(TY-o[1]*r)*dpr,bcv.width*r,bcv.height*r);
+      BASE.tilesDirty=true;
+    } else {
+      drawStatic(T,w,h);
+      if(!BASE.snap){ BASE.snap=document.createElement("canvas"); BASE.sctx=BASE.snap.getContext("2d"); }
+      if(BASE.snap.width!==bcv.width||BASE.snap.height!==bcv.height){ BASE.snap.width=bcv.width; BASE.snap.height=bcv.height; }
+      BASE.sctx.clearRect(0,0,BASE.snap.width,BASE.snap.height); BASE.sctx.drawImage(bcv,0,0);
+      BASE.lastT=T; BASE.snapW=cv.width; BASE.snapH=cv.height; BASE.tilesDirty=true;
+    }
+  }
   if(BASE.tilesDirty){ BASE.tilesDirty=false; if(W.showMap) drawTiles(w,h,!!ANIM.vt); else tctx.clearRect(0,0,w,h); }
   ctx.clearRect(0,0,w,h);
   const placed=BASE.placed.slice();
@@ -662,17 +772,33 @@ function draw(){
   }
 }
 
-// ---------- Interaktion
-let drag=null;
-cv.addEventListener("mousedown",e=>{ANIM.vt=null; drag={x:e.offsetX,y:e.offsetY,cx:W.cx,cy:W.cy}; cv.classList.add("drag")});
-window.addEventListener("mouseup",()=>{drag=null; cv.classList.remove("drag")});
-cv.addEventListener("mousemove",e=>{
-  if(drag){ const dx=(e.offsetX-drag.x)/W.scale/K, dy=(e.offsetY-drag.y)/W.scale; W.cx=drag.cx-dx; W.cy=drag.cy+dy; stopFollow(); draw(); liveViewChanged(); return; }
-  hoverAt(e.offsetX,e.offsetY);
+// ---------- Interaktion (Maus, Touch, Stift): Ziehen, Pinch-Zoom, Tippen, Doppeltipp
+let drag=null; const ptrs=new Map(); let pinch=null, lastTap=0;
+function touch(){ W.interacting=true; clearTimeout(BASE.it); BASE.it=setTimeout(()=>{ W.interacting=false; draw(); },170); }
+function zoomAround(x,y,f){ const before=toGeo(x,y); W.scale=Math.max(25,Math.min(20000,W.scale*f)); const after=toGeo(x,y); W.cx+=before[0]-after[0]; W.cy+=before[1]-after[1]; stopFollow(); draw(); liveViewChanged(); }
+function tapAt(x,y,isMouse){
+  const now=performance.now();
+  if(now-lastTap<320){ lastTap=0; const p=toGeo(x,y), ns=Math.max(25,Math.min(20000,W.scale*1.9)); const px=projX(p[0])-(x-cv.clientWidth/2)/ns, py=projY(p[1])-(y-cv.clientHeight/2)/ns; stopFollow(); flyTo(px/K+C0X, invMercY(M0-py/K), ns, 380); liveViewChanged(); return; }
+  lastTap=now; hoverAt(x,y);
+  if(W.hoverLive){ openLiveItem(W.hoverLive); } else if(W.hover){ selectSub(W.hover); }
+  if(!isMouse) $("#tooltip").style.display="none";
+}
+cv.addEventListener("pointerdown",e=>{ try{ cv.setPointerCapture(e.pointerId); }catch(_){} ANIM.vt=null; ptrs.set(e.pointerId,{x:e.offsetX,y:e.offsetY}); if(ptrs.size===1){ drag={x:e.offsetX,y:e.offsetY,cx:W.cx,cy:W.cy,moved:false}; cv.classList.add("drag"); } else if(ptrs.size===2){ const a=[...ptrs.values()]; pinch={d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1,s:W.scale,mx:(a[0].x+a[1].x)/2,my:(a[0].y+a[1].y)/2}; drag=null; } });
+cv.addEventListener("pointermove",e=>{
+  if(ptrs.has(e.pointerId)) ptrs.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
+  if(pinch&&ptrs.size>=2){
+    const a=[...ptrs.values()]; const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1, mx=(a[0].x+a[1].x)/2, my=(a[0].y+a[1].y)/2;
+    const before=toGeo(mx,my); W.scale=Math.max(25,Math.min(20000,pinch.s*d/pinch.d)); const after=toGeo(mx,my);
+    W.cx+=before[0]-after[0]-(mx-pinch.mx)/W.scale/K; W.cy+=before[1]-after[1]+(my-pinch.my)/W.scale; pinch.mx=mx; pinch.my=my;
+    stopFollow(); touch(); draw(); liveViewChanged(); return;
+  }
+  if(drag){ const ddx=e.offsetX-drag.x, ddy=e.offsetY-drag.y; if(!drag.moved&&Math.abs(ddx)+Math.abs(ddy)<5) return; drag.moved=true; W.cx=drag.cx-ddx/W.scale/K; W.cy=drag.cy+ddy/W.scale; stopFollow(); touch(); draw(); liveViewChanged(); return; }
+  if(e.pointerType==="mouse") hoverAt(e.offsetX,e.offsetY);
 });
-cv.addEventListener("mouseleave",()=>{ $("#tooltip").style.display="none"; W.hover=null; W.hoverLive=null });
-cv.addEventListener("wheel",e=>{ e.preventDefault(); ANIM.vt=null; const f=e.deltaY<0?1.2:1/1.2; const before=toGeo(e.offsetX,e.offsetY); W.scale=Math.max(25,Math.min(20000,W.scale*f)); const after=toGeo(e.offsetX,e.offsetY); W.cx += before[0]-after[0]; W.cy += before[1]-after[1]; stopFollow(); draw(); liveViewChanged(); },{passive:false});
-cv.addEventListener("click",e=>{ if(W.hoverLive){ openLiveItem(W.hoverLive); } else if(W.hover){ selectSub(W.hover); } });
+function ptrEnd(e){ ptrs.delete(e.pointerId); if(ptrs.size<2) pinch=null; if(ptrs.size===0){ if(drag&&!drag.moved&&e.type==="pointerup") tapAt(e.offsetX,e.offsetY,e.pointerType==="mouse"); drag=null; cv.classList.remove("drag"); } }
+cv.addEventListener("pointerup",ptrEnd); cv.addEventListener("pointercancel",ptrEnd);
+cv.addEventListener("pointerleave",e=>{ if(e.pointerType==="mouse"&&!drag){ $("#tooltip").style.display="none"; W.hover=null; W.hoverLive=null; } });
+cv.addEventListener("wheel",e=>{ e.preventDefault(); ANIM.vt=null; touch(); zoomAround(e.offsetX,e.offsetY,e.deltaY<0?1.2:1/1.2); },{passive:false});
 function hoverAt0(x,y){
   const T=viewT(), sc=T[2];
   if(W.live && LV.items){
@@ -1373,12 +1499,71 @@ q.addEventListener("keydown",e=>{ if(e.key!=="Enter") return; const tq=trainQuer
 
 window.__zug.draw=draw; window.__zug.LV=LV; window.__zug.ANIM=ANIM; window.__zug.BASE=BASE; window.__zug.catSprite=catSprite; window.__zug.drawTrain=drawTrain;
 
+// ---------- Mobil: Bottom-Sheet mit drei Stufen, Hoehe der Kopfleiste
+(function(){
+  const panel=$(".panel"), handle=$("#sheetHandle"), tabs=$("#tabs"), topbar=$(".topbar");
+  const mq=window.matchMedia("(max-width:1200px)");
+  const SH={h:0,state:"peek",drag:null,moved:false,ignoreClick:false};
+  const heights=()=>{ const vh=window.innerHeight; return {peek:Math.min(128,Math.round(vh*0.19)), half:Math.round(vh*0.52), full:Math.round(vh*0.88)}; };
+  const apply=(h,anim)=>{ SH.h=h; panel.classList.toggle("dragging",!anim); panel.style.setProperty("--sheet-h",h+"px"); document.documentElement.style.setProperty("--sheet-h",h+"px"); };
+  const setState=(s)=>{ SH.state=s; apply(heights()[s],true); };
+  const setTop=()=>{ if(topbar) document.documentElement.style.setProperty("--top-h",Math.round(topbar.getBoundingClientRect().bottom)+"px"); };
+  const sync=()=>{ if(mq.matches){ setState(SH.state); } else { panel.classList.remove("dragging"); panel.style.removeProperty("--sheet-h"); document.documentElement.style.setProperty("--sheet-h","0px"); } setTop(); };
+  if(handle){
+    handle.addEventListener("pointerdown",e=>{ if(!mq.matches) return; try{ handle.setPointerCapture(e.pointerId); }catch(_){} SH.drag={y:e.clientY,h:SH.h}; SH.moved=false; panel.classList.add("dragging"); });
+    handle.addEventListener("pointermove",e=>{ if(!SH.drag) return; const d=SH.drag.y-e.clientY; if(Math.abs(d)>4) SH.moved=true; const H=heights(); apply(Math.max(H.peek,Math.min(H.full,SH.drag.h+d)),false); });
+    const end=()=>{ if(!SH.drag) return; SH.drag=null; const H=heights(), d=Math.abs(SH.h-H.peek), m=Math.abs(SH.h-H.half), f=Math.abs(SH.h-H.full); setState(d<=m&&d<=f?"peek":m<=f?"half":"full"); if(SH.moved){ SH.ignoreClick=true; setTimeout(()=>{SH.ignoreClick=false;},350); } };
+    handle.addEventListener("pointerup",end); handle.addEventListener("pointercancel",end);
+    handle.addEventListener("click",()=>{ if(!mq.matches||SH.ignoreClick) return; setState(SH.state==="peek"?"half":SH.state==="half"?"full":"peek"); });
+  }
+  if(tabs) tabs.addEventListener("click",e=>{ if(mq.matches&&SH.state==="peek"&&e.target.closest("button")) setState("half"); });
+  if(window.ResizeObserver&&topbar) new ResizeObserver(setTop).observe(topbar);
+  if(mq.addEventListener) mq.addEventListener("change",sync); else if(mq.addListener) mq.addListener(sync);
+  window.addEventListener("resize",sync); sync();
+})();
+
 // ---------- Start
 initTheme();
 resize(); window.addEventListener("resize",()=>{resize(); draw();});
 renderLegend(); renderEngpass(); renderKnoten(); renderVerlauf(); renderWarum();
 setTime(27000);
 requestAnimationFrame(animFrame);
+} // Ende boot
+
+// ---------- Laden: Inline-Daten (Offline-Datei) oder src/data.json (Online) mit Fortschritt
+(async function(){
+  const ld=$("#loader"), fill=$("#lfill"), stat=$("#lstat");
+  const setP=(p,t)=>{ if(fill) fill.style.transform="scaleX("+Math.max(0,Math.min(1,p))+")"; if(t&&stat) stat.textContent=t; };
+  const tick=()=>new Promise(r=>setTimeout(r,30));
+  try{
+    const inl=document.getElementById("inline-data");
+    let D;
+    if(inl){
+      setP(0.25,"Daten werden gelesen …"); await tick();
+      D=JSON.parse(inl.textContent);
+      setP(0.9,"Daten werden aufbereitet …"); await tick();
+    } else {
+      const res=await fetch(DATA_URL);
+      if(!res.ok) throw new Error("HTTP "+res.status);
+      const total=+res.headers.get("content-length")||0;
+      let txt;
+      if(res.body&&total>0&&window.ReadableStream){
+        const rd=res.body.getReader(), chunks=[]; let got=0;
+        for(;;){ const r=await rd.read(); if(r.done) break; chunks.push(r.value); got+=r.value.length; setP(got/total,"Lade Daten … "+(got/1048576).toFixed(1)+" von "+(total/1048576).toFixed(1)+" MB"); }
+        const all=new Uint8Array(got); let off=0; for(const c of chunks){ all.set(c,off); off+=c.length; }
+        txt=new TextDecoder("utf-8").decode(all);
+      } else { setP(0.4,"Lade Daten …"); txt=await res.text(); }
+      setP(0.92,"Daten werden aufbereitet …"); await tick();
+      D=JSON.parse(txt);
+    }
+    boot(D);
+    if(ld){ ld.classList.add("done"); setTimeout(()=>{ if(ld.parentNode) ld.parentNode.removeChild(ld); },800); }
+  }catch(e){
+    console.error(e);
+    if(ld) ld.classList.add("error");
+    if(stat) stat.textContent="Daten konnten nicht geladen werden ("+e.message+"). Seite über einen Webserver öffnen oder schienenradar-offline.html verwenden.";
+  }
+})();
 })();
 </script>
 </body>
