@@ -287,11 +287,15 @@ main{position:fixed;inset:0;display:block}
   .switch{flex:none;padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:12px;white-space:nowrap}
   .panel{position:fixed;top:auto;left:0;right:0;bottom:0;width:auto;height:88dvh;max-height:88dvh;border-width:1px 0 0;border-radius:22px 22px 0 0;transform:translateY(calc(100% - var(--sheet-h)));transition:transform .4s var(--ease);will-change:transform;padding-bottom:env(safe-area-inset-bottom)}
   .panel.dragging{transition:none}
-  .sheet-handle{display:flex;align-items:center;justify-content:center;flex:none;width:100%;height:30px;padding:0;border:0;background:transparent;cursor:grab;touch-action:none}
-  .sheet-handle::before{content:"";width:44px;height:5px;border-radius:5px;background:var(--line);margin-top:10px}
+  .sheet-handle{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;flex:none;width:100%;padding:10px 12px 8px;border:0;background:transparent;cursor:grab;touch-action:none;color:var(--ink3);font:inherit}
+  .sheet-handle .grabber{width:44px;height:5px;border-radius:5px;background:var(--line)}
+  .sheet-hint{display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;max-height:18px;opacity:1;overflow:hidden;transition:max-height .3s var(--ease),opacity .2s;white-space:nowrap}
+  .sheet-hint svg{width:14px;height:14px;flex:none;animation:nudge 1.8s var(--ease) infinite}
+  @keyframes nudge{0%,100%{transform:translateY(1px)}50%{transform:translateY(-3px)}}
+  .panel:not([data-state="peek"]) .sheet-hint{max-height:0;opacity:0}
   .tabs{padding-top:0}
   .tabs button{padding:10px 10px}
-  .timebar{left:8px;right:8px;bottom:calc(var(--sheet-h) + 8px);padding:7px 10px;gap:8px}
+  .timebar{left:8px;right:8px;bottom:calc(min(var(--sheet-h),46dvh) + 8px);padding:7px 10px;gap:8px}
   .tcount,.legend,.attr,.hint{display:none}
   .metric{top:calc(var(--top-h) + 8px);left:8px;max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none}
   .metric::-webkit-scrollbar{display:none}
@@ -311,8 +315,8 @@ main{position:fixed;inset:0;display:block}
   .kv{font-size:13.5px;padding:8px 0}
   .dep{font-size:13.5px;padding:7px 0}
   .detail h3{font-size:15px}
-  .legendbtn{display:flex;position:absolute;right:8px;bottom:calc(var(--sheet-h) + 60px);width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--glass);color:var(--ink2);align-items:center;justify-content:center;font:600 15px/1 Outfit,system-ui,sans-serif;box-shadow:var(--shadow);z-index:6;padding:0}
-  .legend.open{display:block;left:8px;bottom:calc(var(--sheet-h) + 60px);max-width:calc(100vw - 60px);z-index:7}
+  .legendbtn{display:flex;position:absolute;right:8px;bottom:calc(min(var(--sheet-h),46dvh) + 60px);width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--glass);color:var(--ink2);align-items:center;justify-content:center;font:600 15px/1 Outfit,system-ui,sans-serif;box-shadow:var(--shadow);z-index:6;padding:0}
+  .legend.open{display:block;left:8px;bottom:calc(min(var(--sheet-h),46dvh) + 60px);max-width:calc(100vw - 60px);z-index:7}
   .controls .opt-trains,.controls .opt-map{display:none}
   .optm{display:flex}
   .fpanel{left:8px;right:8px;width:auto;top:calc(var(--top-h) + 8px);max-height:calc(100dvh - var(--top-h) - 150px)}
@@ -384,7 +388,7 @@ main{position:fixed;inset:0;display:block}
 .fp-f .mini{border:1px solid var(--line);background:var(--card);color:var(--ink2);font:inherit;font-size:11px;border-radius:999px;padding:4px 10px;cursor:pointer}
 .fp-f .mini:hover{border-color:var(--accent);color:var(--accent)}
 .optm{display:none}
-@media (prefers-reduced-motion:reduce){.loader,.panel,.tab.on,.radar i,.radar .sweep,.lbar i,.results.open,.tab.on .dbar .dt i,.tab.on .bench .bar i,.tab.on :is(.bench,.kv,.dbar,.note),.loader.indet .lbar i,.track,.fact,.tripview .dep,.skel .sk{animation:none!important;transition:none!important}.mapwrap{transform:none;transition:none}}
+@media (prefers-reduced-motion:reduce){.loader,.panel,.tab.on,.radar i,.radar .sweep,.lbar i,.results.open,.tab.on .dbar .dt i,.tab.on .bench .bar i,.tab.on :is(.bench,.kv,.dbar,.note),.loader.indet .lbar i,.track,.fact,.tripview .dep,.skel .sk,.sheet-hint svg{animation:none!important;transition:none!important}.mapwrap{transform:none;transition:none}}
 @media (max-width:1200px){.fpanel{left:8px;right:8px;width:auto;top:calc(var(--top-h) + 8px);max-height:calc(100dvh - var(--top-h) - 140px);padding:10px 12px 9px}.optm{display:flex}.fp-s{margin:9px 0 5px}.fp-f{margin-top:9px}}
 </style>
 </head>
@@ -460,8 +464,8 @@ main{position:fixed;inset:0;display:block}
     </div>
     <div id="tooltip"></div>
   </section>
-  <aside class="panel">
-    <button class="sheet-handle" id="sheetHandle" aria-label="Bereich vergrößern oder verkleinern"></button>
+  <aside class="panel" data-state="peek">
+    <button class="sheet-handle" id="sheetHandle" aria-label="Bereich vergrößern oder verkleinern"><span class="grabber"></span><span class="sheet-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>Hochziehen: Engpässe · Knoten · Verspätung · Verlauf · Warum?</span></button>
     <nav class="tabs" id="tabs">
       <span class="uline" id="tabLine"></span>
       <button data-tab="engpass" class="on">Engpässe</button>
@@ -1774,8 +1778,10 @@ window.__zug.draw=draw; window.__zug.LV=LV; window.__zug.ANIM=ANIM; window.__zug
   const panel=$(".panel"), handle=$("#sheetHandle"), tabs=$("#tabs"), topbar=$(".topbar");
   const mq=window.matchMedia("(max-width:1200px)");
   const SH={h:0,state:"peek",drag:null,moved:false,ignoreClick:false};
-  const heights=()=>{ const vh=window.innerHeight; return {peek:Math.min(128,Math.round(vh*0.19)), half:Math.round(vh*0.52), full:Math.round(vh*0.88)}; };
-  const apply=(h,anim)=>{ SH.h=h; panel.classList.toggle("dragging",!anim); panel.style.setProperty("--sheet-h",h+"px"); document.documentElement.style.setProperty("--sheet-h",h+"px"); };
+  // eingeklappt: nur Griff und Hinweis (44 px), Tabs und Inhalte erscheinen erst beim Aufziehen
+  const PEEK=44;
+  const heights=()=>{ const vh=window.innerHeight, th=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--top-h"))||0; return {peek:PEEK, half:Math.round(vh*0.52), full:Math.max(Math.round(vh*0.6), Math.round(vh-th-10))}; };
+  const apply=(h,anim)=>{ SH.h=h; panel.classList.toggle("dragging",!anim); panel.setAttribute("data-state",SH.state); panel.style.setProperty("--sheet-h",h+"px"); document.documentElement.style.setProperty("--sheet-h",h+"px"); };
   const setState=(s)=>{ SH.state=s; apply(heights()[s],true); };
   const setTop=()=>{ if(topbar) document.documentElement.style.setProperty("--top-h",Math.round(topbar.getBoundingClientRect().bottom)+"px"); };
   const sync=()=>{ if(mq.matches){ setState(SH.state); } else { panel.classList.remove("dragging"); panel.style.removeProperty("--sheet-h"); document.documentElement.style.setProperty("--sheet-h","0px"); } setTop(); };
