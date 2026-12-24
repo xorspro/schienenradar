@@ -300,7 +300,8 @@ main{position:fixed;inset:0;display:block}
   .metric{top:calc(var(--top-h) + 8px);left:8px;max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none}
   .metric::-webkit-scrollbar{display:none}
   .metric button{white-space:nowrap;padding:9px 9px;font-size:12px}
-  .livestat{top:calc(var(--top-h) + 52px);left:8px;max-width:calc(100vw - 16px)}
+  .livestat{top:calc(var(--top-h) + 52px);left:8px;max-width:calc(100vw - 16px);font-size:11px;padding:5px 9px;line-height:1.35}
+  .livestat .dim{display:none}
   .followpill{top:calc(var(--top-h) + 60px);right:8px}
   .sheet-handle{order:0}
   .detail{order:1;max-height:68%;border-top:0;border-bottom:1px solid var(--line);padding:12px 16px 14px}
@@ -415,7 +416,7 @@ main{position:fixed;inset:0;display:block}
   </div>
   <div class="controls">
     <label class="switch opt opt-trains"><input type="checkbox" id="trains" class="opt-trains" checked><span>Züge zeigen</span></label>
-    <label class="switch"><input type="checkbox" id="live"><span>Live-Daten</span></label>
+    <label class="switch"><input type="checkbox" id="live" checked><span>Live-Daten</span></label>
     <label class="switch opt opt-map"><input type="checkbox" id="basemap" class="opt-map" checked><span>Karte</span></label>
     <button type="button" class="chipbtn" id="filterBtn" aria-label="Filter öffnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg><span>Filter</span><i class="badge" id="filterBadge" hidden></i></button>
   </div>
@@ -907,7 +908,7 @@ function draw(){
     }
   }
   // Live-Zuege (Transitous) mit Kategorie-Icon
-  if(W.live && LV.items){
+  if(W.live && LV.items && W.showTrains){
     const now=Date.now();
     const fin=RM?1:Math.max(0,Math.min(1,(Date.now()-LV.stamp)/500));
     const small=w<700;
@@ -1408,7 +1409,7 @@ function updateLiveStat(){
   el.innerHTML=h;
 }
 function setLive(on){
-  W.live=!!on; const cb=$("#live"); if(cb) cb.checked=W.live; syncFilterUI();
+  W.live=!!on; const cb=$("#live"); if(cb) cb.checked=W.live; try{ localStorage.setItem("zuganalyse-live",W.live?"1":"0"); }catch(e){} syncFilterUI();
   const tb=document.querySelector(".timebar"); if(tb) tb.style.display=W.live?"none":"flex";
   const mw=document.querySelector(".mapwrap"); if(mw) mw.classList.toggle("live",W.live);
   clearTimeout(LV.timer); clearTimeout(LV.vtimer);
@@ -1806,6 +1807,8 @@ resize(); window.addEventListener("resize",()=>{resize(); draw(); syncThumbs();}
 renderLegend(); renderEngpass(); renderKnoten(); renderVerlauf(); renderWarum();
 syncThumbs(); syncFilterUI(); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(syncThumbs);
 setTime(27000);
+// Live ist die Voreinstellung; eine bewusste Abwahl bleibt gespeichert
+{ let pref=null; try{ pref=localStorage.getItem("zuganalyse-live"); }catch(e){} setLive(pref===null?true:pref==="1"); }
 requestAnimationFrame(animFrame);
 } // Ende boot
 

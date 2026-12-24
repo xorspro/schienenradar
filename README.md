@@ -11,7 +11,7 @@ Doppelklick auf `index.html` genügt.
 
 - **Karte:** Streckennetz, eingefärbt nach Zügen pro Stunde und Gleis, Züge pro Tag und Gleis oder
   Anteil Fernverkehr. Bahnhöfe mit Abfahrten pro Tag, Spitzenstunde und gleichzeitig stehenden Zügen.
-- **Live-Modus:** Züge im aktuellen Kartenausschnitt, laufend aktualisiert. Jedes Icon trägt ein
+- **Live-Modus:** Züge im aktuellen Kartenausschnitt, laufend aktualisiert, standardmäßig aktiv. Jedes Icon trägt ein
   Kennzeichen: grün **LIVE** (Echtzeitdaten vorhanden) oder grau **OFFLINE** (Position nur nach Fahrplan).
 - **Suche:** Bahnhof, Linie oder Zugnummer wie „ICE 597“. Der Treffer zeigt den Zielbahnhof, ein Klick
   öffnet den Fahrtverlauf mit allen Halten, Soll- und Ist-Zeiten.
